@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cellule de crise : simulateur de cyberattaque</title>
+<meta name="claude:search" content="Simulateur de crise cyber sous forme de jeu de décision : on choisit les bons réflexes face à un hameçonnage, un rançongiciel ou un compte piraté sur un faux Wi-Fi, avec une jauge de dégâts et une fiche de réflexes à la fin. Utilisable sur smartphone en atelier de sensibilisation, avec un testeur de mots de passe calculé localement. Aussi appelé serious game cyber.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f5f7;--card:#ffffff;--ink:#123a63;--muted:#5b6478;--line:#d9dce3;
+  --alert:#c8362b;--warn:#b7791f;--safe:#2e9e4f;--accent:#1b6cb8;--accent-ink:#ffffff;
+  --safe-bg:#e4f4e8;--bad-bg:#fbe7e4;--warn-bg:#fbf1dc;
+  --eigsi-blue:#1b6cb8;--eigsi-teal:#00a7a5;--eigsi-green:#5cb946;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1524;--card:#18203a;--ink:#eef1f8;--muted:#9aa5bf;--line:#2c3656;
+    --alert:#ff7a6e;--warn:#f0b84a;--safe:#5fd08a;--accent:#1b6cb8;--accent-ink:#ffffff;
+    --safe-bg:#16382a;--bad-bg:#46211f;--warn-bg:#41321a;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1524;--card:#18203a;--ink:#eef1f8;--muted:#9aa5bf;--line:#2c3656;
+  --alert:#ff7a6e;--warn:#f0b84a;--safe:#5fd08a;--accent:#1b6cb8;--accent-ink:#ffffff;
+  --safe-bg:#16382a;--bad-bg:#46211f;--warn-bg:#41321a;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1,h2,h3{font-family:"Archivo",system-ui,sans-serif;line-height:1.15;margin:0}
+h1{font-size:2rem;font-weight:800}
+h2{font-size:1.35rem;font-weight:800}
+p{margin:0}
+.lead{color:var(--muted);margin-top:10px}
+.stack{display:grid;gap:12px;margin-top:20px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.sc{display:flex;gap:14px;align-items:flex-start;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.sc:hover{border-color:var(--ink)}
+.sc .ico{font-size:1.8rem;line-height:1}
+.sc b{font-family:"Archivo",system-ui,sans-serif;font-size:1.1rem;display:block}
+.sc span.d{color:var(--muted);font-size:.92rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.9rem;color:var(--muted)}
+.clock{font-family:"Archivo",system-ui,sans-serif;font-weight:800;font-size:2.4rem;color:var(--ink);letter-spacing:.02em;margin-top:8px}
+.gauge{margin-top:10px;background:var(--line);border-radius:99px;height:14px;overflow:hidden}
+.gauge i{display:block;height:100%;width:0;background:var(--safe);transition:width .5s,background .5s}
+.gl{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-top:6px}
+.sit{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--alert);border-radius:12px;padding:16px;margin-top:20px;font-size:1.05rem}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.opt:hover:not([disabled]){border-color:var(--ink)}
+.opt[disabled]{cursor:default}
+.opt.good{background:var(--safe-bg);border-color:var(--safe)}
+.opt.bad{background:var(--bad-bg);border-color:var(--alert)}
+.opt.mid{background:var(--warn-bg);border-color:var(--warn)}
+.fb{border-radius:12px;padding:14px 16px;margin-top:16px;background:var(--card);border:1px solid var(--line)}
+.fb strong{display:block;margin-bottom:4px}
+.btn{display:inline-block;background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:13px 20px;font-weight:600;margin-top:16px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);margin-left:8px}
+.verdict{font-family:"Archivo",system-ui,sans-serif;font-weight:800;font-size:1.7rem;margin-top:6px}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.95rem}
+.rec p+p{margin-top:4px;color:var(--muted)}
+ul.tips{padding-left:20px;margin:10px 0 0}
+ul.tips li{margin-bottom:6px}
+.tag{font-weight:600}
+.ok{color:var(--safe)}.ko{color:var(--alert)}
+.pwin{width:100%;margin-top:16px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:1.05rem}
+.pwin:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:.9rem}
+.fld{display:block;width:100%;margin-top:8px;padding:13px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:1.05rem}
+.fld:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.fl{font-size:.9rem;color:var(--muted);font-weight:600;margin-top:14px;display:block}
+.err{color:var(--alert);font-size:.92rem;margin-top:10px;font-weight:600}
+.prow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.92rem}
+.prow .q{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-weight:700;font-size:.78rem;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.psum{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.psum>div{flex:1 1 120px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.psum b{font-family:"Archivo",system-ui,sans-serif;font-size:1.4rem;display:block}
+.brand{display:flex;align-items:center;gap:14px;margin-top:4px}
+.brand img{height:64px;width:auto;background:#fff;border-radius:10px;padding:6px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.brand .bt b{font-family:"Archivo",system-ui,sans-serif;font-size:1.05rem;display:block;color:var(--eigsi-blue,var(--accent))}
+.brand .bt span{color:var(--muted);font-size:.85rem}
+.brandline{height:4px;border-radius:99px;margin:14px 0 0;background:linear-gradient(90deg,var(--eigsi-green,#5cb946),var(--eigsi-teal,#00a7a5),var(--eigsi-blue,#1b6cb8))}
+h1{color:var(--eigsi-blue,var(--accent))}
+@media (prefers-reduced-motion:reduce){.gauge i{transition:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var S=[
+{ico:"📧",title:"Hameçonnage à l’université",desc:"Un collègue a saisi son mot de passe sur un faux site.",start:"09:02",
+steps:[
+{t:"Un collègue a reçu un e-mail « Votre mot de passe ENT expire aujourd’hui ». Il a cliqué et saisi son identifiant et son mot de passe. Il vous prévient. Que faites-vous en premier ?",o:[
+{l:"Lui dire que ce n’est sûrement pas grave et de continuer à travailler.",d:25,f:"Les pirates testent les identifiants volés en quelques minutes. Chaque minute perdue augmente les dégâts."},
+{l:"Lui faire changer son mot de passe depuis un appareil sûr et déconnecter toutes les sessions ouvertes.",d:0,f:"Bon réflexe : on coupe l’accès du pirate au plus vite et on invalide les sessions déjà ouvertes."},
+{l:"Éteindre tout le réseau de l’établissement.",d:12,f:"Réaction trop large : la menace est un compte, pas tout le réseau. On bloque le compte, pas toute l’activité."}]},
+{t:"Neuf minutes plus tard, 40 personnes reçoivent un e-mail identique depuis le compte de votre collègue. Quelle suite ?",o:[
+{l:"Prévenir le service informatique et les contacts, en leur disant de ne pas cliquer.",d:0,f:"Il faut alerter vite et par un autre canal que l’e-mail piégé, pour limiter les victimes."},
+{l:"Attendre de voir si d’autres personnes sont touchées.",d:25,f:"Attendre laisse l’arnaque se propager. L’alerte précoce est ce qui limite la casse."},
+{l:"Supprimer seulement le message dans la boîte d’envoi de votre collègue.",d:15,f:"Cela ne rappelle pas les 40 messages déjà partis. Il faut prévenir les destinataires."}]},
+{t:"Que faites-vous des preuves de l’attaque (e-mail, lien, captures) ?",o:[
+{l:"Tout supprimer pour que personne ne retombe dessus.",d:20,f:"Sans preuves, impossible de comprendre l’attaque, de la signaler ou de bloquer le domaine."},
+{l:"Conserver le message et les captures, signaler sur signal-spam.fr et transmettre au responsable sécurité.",d:0,f:"Les traces servent à analyser, bloquer le faux site et aider les autres victimes."},
+{l:"Publier le message sur les réseaux sociaux pour alerter tout le monde.",d:15,f:"Bonne intention, mais cela peut amplifier l’arnaque et exposer des données. Passez par les canaux officiels."}]},
+{t:"Votre collègue utilisait le même mot de passe sur sa messagerie personnelle et sur Vinted. Que lui conseillez-vous ?",o:[
+{l:"Changer partout avec des mots de passe uniques et activer la double authentification.",d:0,f:"Un mot de passe volé est essayé sur d’autres services. L’unicité et la double authentification coupent ce risque."},
+{l:"Rien, le piratage est limité à l’ENT.",d:25,f:"Les pirates testent systématiquement les identifiants volés ailleurs (« credential stuffing »)."},
+{l:"Changer seulement celui de l’ENT.",d:12,f:"Insuffisant tant que le même mot de passe reste actif sur d’autres comptes."}]}],
+tips:["Changer le mot de passe et fermer les sessions ouvertes","Alerter les contacts par un autre canal","Conserver les preuves et signaler (signal-spam.fr, service informatique)","Mots de passe uniques et double authentification partout"]},
+
+{ico:"🔒",title:"Rançongiciel au bureau",desc:"Un poste affiche que ses fichiers sont chiffrés.",start:"10:15",
+steps:[
+{t:"Un poste affiche : « Vos fichiers sont chiffrés. Payez 500 € en cryptomonnaie sous 48 h ». Que faites-vous en premier ?",o:[
+{l:"Débrancher le poste du réseau (câble, Wi-Fi) sans l’éteindre brutalement, et prévenir le responsable.",d:0,f:"Isoler empêche la propagation vers les autres postes et les serveurs. On garde l’état de la machine pour l’analyse."},
+{l:"Payer vite pour récupérer les fichiers.",d:30,f:"Rien ne garantit la restitution, et le paiement finance les attaquants et encourage les attaques suivantes."},
+{l:"Redémarrer plusieurs fois pour voir si le message disparaît.",d:20,f:"Redémarrer peut détruire des traces utiles et ne stoppe pas le chiffrement déjà fait."}]},
+{t:"La direction panique : « On paie, c’est plus simple ? » Que répondez-vous ?",o:[
+{l:"Ne pas payer, alerter un prestataire de réponse à incident et le dispositif cybermalveillance.gouv.fr.",d:0,f:"Les autorités déconseillent le paiement. Un spécialiste peut analyser l’attaque et aider à la reprise."},
+{l:"Payer rapidement pour limiter l’arrêt d’activité.",d:25,f:"Le paiement ne garantit pas la récupération et ne supprime pas la porte d’entrée utilisée par les pirates."},
+{l:"Négocier directement avec les pirates par e-mail.",d:20,f:"Vous risquez de leur donner des informations et de vous exposer à d’autres menaces. Passez par des professionnels."}]},
+{t:"Vous avez des sauvegardes. Comment les utilisez-vous ?",o:[
+{l:"Les restaurer tout de suite sur le réseau d’origine.",d:20,f:"Le logiciel malveillant peut encore être présent et rechiffrer les données restaurées. Il faut d’abord nettoyer."},
+{l:"Vérifier que les sauvegardes hors ligne sont saines, nettoyer les postes, puis restaurer.",d:0,f:"On restaure uniquement dans un environnement assaini, à partir d’une sauvegarde non infectée."},
+{l:"Se connecter aux sauvegardes depuis le poste infecté pour les vérifier.",d:25,f:"Cela peut contaminer ou chiffrer aussi les sauvegardes. Ne jamais les ouvrir depuis une machine compromise."}]},
+{t:"L’activité reprend. Quelles suites donner ?",o:[
+{l:"Déposer plainte, notifier la CNIL sous 72 h si des données personnelles sont concernées, corriger la faille.",d:0,f:"Obligations légales et prévention : comprendre comment l’attaque est entrée évite qu’elle recommence."},
+{l:"Ne rien dire pour protéger l’image de l’entreprise.",d:25,f:"Se taire est risqué légalement et prive les victimes potentielles de l’alerte."},
+{l:"Juste redémarrer et passer à autre chose.",d:12,f:"Sans analyse et sans correction, la même faille peut être réutilisée."}]}],
+tips:["Isoler la machine du réseau sans tout éteindre brutalement","Ne pas payer la rançon, demander de l’aide à des spécialistes","Restaurer uniquement depuis une sauvegarde saine, hors ligne","Déposer plainte, notifier la CNIL si données personnelles, corriger la faille"]},
+
+{ico:"📶",title:"Compte piraté sur un faux Wi-Fi",desc:"Alerte de connexion inconnue après un Wi-Fi de café.",start:"14:40",
+steps:[
+{t:"Dans un café, vous vous êtes connecté à « Free_WiFi_Rapide ». Quelques minutes plus tard, vous recevez : « Nouvelle connexion à votre compte mail depuis un appareil inconnu ». Que faites-vous ?",o:[
+{l:"Ignorer l’alerte, c’est sûrement une erreur.",d:25,f:"Une alerte de connexion inconnue est un signal sérieux. L’ignorer laisse la main au pirate."},
+{l:"Quitter le Wi-Fi, passer en 4G/5G et changer le mot de passe.",d:0,f:"On sort du réseau suspect avant d’agir, puis on change le mot de passe sur une connexion fiable."},
+{l:"Rester sur ce Wi-Fi et changer le mot de passe tout de suite.",d:15,f:"Le nouveau mot de passe pourrait être intercepté sur le réseau compromis. Changez de connexion d’abord."}]},
+{t:"Dans l’historique de votre compte, vous voyez une connexion depuis un autre pays. Quelle suite ?",o:[
+{l:"Déconnecter tous les appareils et vérifier les règles de redirection ou de transfert de messages.",d:0,f:"Les pirates ajoutent souvent une redirection cachée pour continuer à lire vos messages même après un changement de mot de passe."},
+{l:"Supprimer l’alerte pour ne pas stresser.",d:20,f:"La supprimer ne règle rien et vous retire une trace utile."},
+{l:"Attendre quelques jours pour voir.",d:15,f:"Chaque jour peut permettre au pirate de réinitialiser d’autres comptes liés à cet e-mail."}]},
+{t:"Comment sécuriser le compte durablement ?",o:[
+{l:"Activer la double authentification avec une application d’authentification.",d:0,f:"Même avec le mot de passe, un pirate ne peut plus se connecter sans le second facteur."},
+{l:"Ne rien changer de plus, le mot de passe a été modifié.",d:20,f:"Un mot de passe seul reste fragile. La double authentification est la meilleure protection."},
+{l:"Choisir un mot de passe un peu plus long, sans autre mesure.",d:10,f:"Mieux, mais insuffisant s’il est de nouveau volé ou deviné."}]},
+{t:"Vos contacts reçoivent des messages étranges depuis votre adresse. Que faites-vous ?",o:[
+{l:"Les prévenir par un autre canal (appel, messagerie) de ne pas cliquer sur les liens.",d:0,f:"Prévenir par un autre canal évite que le pirate n’intercepte ou n’imite l’alerte."},
+{l:"Ne rien dire, ça passera.",d:20,f:"Vos contacts risquent de se faire piéger à leur tour par un message venant de vous."},
+{l:"Publier « ne cliquez pas » sans autre explication.",d:5,f:"Utile mais incomplet. Précisez quoi faire, et prévenez directement les personnes concernées."}]}],
+tips:["Quitter le Wi-Fi suspect avant tout changement de mot de passe","Déconnecter tous les appareils et vérifier les règles de redirection","Activer la double authentification par application","Prévenir ses contacts par un autre canal"]}
+];
+
+var app=document.getElementById("app");
+/* ===== Configuration admin =====
+   adminPin : code d'accès au tableau de bord admin (à changer avant mise en ligne).
+   sheetEndpoint : URL de l'application web Google Apps Script (optionnel). Si renseignée,
+   chaque bilan est envoyé automatiquement et silencieusement vers le Google Sheet en temps réel.
+   adminSheetUrl : lien du Google Sheet affiché à l'admin. */
+var CONFIG={adminPin:"EIGSI2026",sheetEndpoint:"",adminSheetUrl:""};
+var LOGO="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAD4AcsDASIAAhEBAxEB/8QAHAABAAIDAQEBAAAAAAAAAAAAAAYHBAUIAwIB/8QAUxAAAQMDAQQEBwgQBAUDBQAAAQACAwQFEQYHEiExE0FRYQgUInGBkaEVMjZVdLGy0RYXIzM1N0Jyc3WTs8HCw9JSYpKUNDhDgvBTY/FUo7Th4v/EABsBAQACAwEBAAAAAAAAAAAAAAADBQIEBgEH/8QANxEAAQMCAwQIBQQCAwEAAAAAAQACAwQRBRIhMUFRcRMUNGGBkaGxFSIyUtEjM8HhNfAkcvEG/9oADAMBAAIRAxEAPwDqlEREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREUb1tX19rpKetoJAGMfuSscwODgeRPZgjq7VpaHaCMAV9Ec8Muhd/A/WpjeqFtytdTSP/AOozAPYeYPrwqRkY6ORzHtLXtJBB6iFU10ssEgcw6FaNS98T7tOhVs0usrLPjeqXQuPVJGR7Rke1ZR1NZgCfdCH2qmkWuMUlG0BRCtfwCtmq1rZoB5E0k57Ioz/HAWirtoMh4UFE1v8Ammdn2DHzqBr8JWDsQnfoDbksHVch7lIqjWV6lJxVNiB6mRt/iCVi/ZTeg7eFwlz6MerC0pK+eJIABJPAAL1hlcblx81runf9xUppNdXiBwMz4ahueIfGBw/7cKT2jX1BVObHXxvpHke/98zPn5j1KF23SV5uBBbSmCM/lz+QPVz9ik9Fs5iABr697j1thaG+057+pWcIlG0+a2IXVR1bs71PmuDmhzSC0jII5Ffq11js9PZqYwUj5jETvYkfvYPd2LYrdVq0kjXaiIiL1ERERFiV9zoLdue6FbS0u/nc6eVrN7HPGTx5hZaojwn/AL5pvzVP9JbNJAKiYRk2v+FrVc5p4TKBe35Vw/ZLYvjq2f7qP60+yWxfHVs/3Uf1ritFc/A2fefJUvxx/wBg812p9kti+OrZ/uo/rT7JbF8dWz/dR/WuK0T4Gz7z5J8cf9g812p9kti+OrZ/uo/rXpT36z1EzIae62+WV5w1jKljnOPYADxXE6s7YBp+W6aybcnNcKS2tMjn4GDIQQ1vzn/tUU+ExwxukL9imgxeSaRsYZtXTi8KqspaQxirqYYOkduM6V4bvu7Bnme5e6p7wl/gxavln8jlU00PTyiMm11bVM3QROkAvZXCi5n2U7Tq6x3Cntt7qX1NnlcIw+V2XU2eG8CeO6OsdXMdh6Xje2RjXxua5jgC1zTkEHrCzq6R9K/K7ZuKjpKtlUzM3bvC/URFqrbRF8yyMijdJK5rI2guc5xwAB1kqm9abbqSkdLS6XpxWTAlvjU2RED2tbzd7PSp4KaSoOWMXUE9THTjNIbK5liVNzoKXPjNbSw4znpJWtxjnzK5CvmttSXwuFxvFW+M/wDSY/o4/wDS3APpUdVuzAzb53+QVQ/HBf5GeZXbUF7tM+OgudDJk4G5UMPHs4FZ7HtkYHRua5p5FpyFwss+03i5WiYS2uvqqR4OcwylufOBz9Kydgenyv8ARYtxzX5meq7bRc36S22Xi3ubDf423KnAx0jQGSjAPWOB6ufZ2q+dMajtep7f45Zqps8QO68YLXMd2OB4j5uxVVTRTU31jTjuVrTV0NT9B14b1t0RFqLbRFCtou0K26NpTG4ipusjN6Glb7HPPU32nq68c7al2ham1BK81dzmhgceFPSuMUYHZgHJ9JJVhS4bLUjNsCrqrEoqY5dp4BdbVFdSUxxU1UERzj7pIG/OvSCohqG70EscrcA5Y4O5+ZcMr7hlkhkbJC90cjTkOYcEeYqw+Bi31+n9qvGOm/0ev9LudFyZpzajqqxvY0XF9bTNOTDWfdQR2bx8oegq/wDZ7tDtesYOjiPitzY3MlLI7ie0sP5Q9o61XVWHTU4zHUcQrGlxKGoOUaHgVNF4eOUvjvifjMPje50nQb46TcyRvbvPGQePcvdc3+ETNLTbQaCanlfFKygjLXscWuaekk4gjkoqOm6zJ0d7aKasqerR9Ja66QRUtsW2l1N1qm2HUM3S1TgTTVTyA5+PyHdp7D1q6VhUU76d+R6zp6hlQzOxERFAp0REREREREREREUA13pmR8z7lb49/e4zRtHEcPfDt7/X2qfooZ4GzsyuUcsYkblKoJFdFw09arg9z6mjjMjub25a49+QsJmjLI1wcaVzsdRldj51UnC5L6EWWgaJ+4hVESs2gs9xuJAo6OaQHk7dw3/UeCuGksdrpMGnoKdrhycWBzh6TxWxWzFhwb9RWTaC/wBTlXFp2fTPIfdalsbMfe4Tl3pJGB7VM7TYLba2t8UpYxI3/qvG8/1nl6F6XS9W61NJrquKN2MhmcvP/aOKgt52jSOD47VSiPqE0xyf9PIesreZExn0hZk09Lt2+ZVi1VTDSwumqZWRRN5ve7ACh932hW6l8m3xvrH/AOLixo9YyfUqxuNzrLhJv1tVNOc5G+4kDzDkPQsIlbLYyVoT4o46RiylVw15e6ouEc0dMw/kwsHznJWjqL1c5yTNcKt+e2Z2PnWvJW40xp2s1DVFlMOjgZ98ncPJb3d57lttia0XKrjNNO7KCSSvqxVt9qK+OmtNXWGZ596JTu+c5OMedXZaIq2GhYy51LKmq/Kexm4PNhY+n7HR2OiEFGwbx9/KffPPaT/BbRa0sgdo0aK/oqR0DbvdcnyRERQrfRUR4T/3zTfmqf6SvdUR4T/3zTfmqf6SsML7U3x9iq/Feyv8PcKjFM9AbPrhrWCsloKulp20rmtcJt7J3s8sA9ihiv7wY/wdfv0sPzOXR18zoIC9m0W91zdBC2ecRv2G/stB9oe+/Gls9cn9qfaHvvxpbPXJ/aui0XP/ABap4jyXQ/CKbgfNc/W/YLXunZ7o3mlZDveX0Ebnux3Zxx/848ld2m7Fb9OWqO3WiDoaZhLsFxcXOPNxJ5krZotaorJqgWkOi2aeihpzeMaoqe8Jf4MWr5Z/I5XCqe8Jf4MWr5Z/I5Z4d2liwxHsz+S52XVmw+9G8aAo2yffqFxpHcSchoBaeP8AlIHo9C5TV/eDHPvW6/U+PvcsL8/nBw/lV9i8YdTl3Aj8KgweQtqA3iD+Vdi+ZZGRRuklc1kbQXOc44AA6yV9Krdv+qPcfS4tNNJisueWOweLYR7/ANeQ3vBPYuaghM8gjbvXTVEwgjMjtyrPa/tDqNR3Oe22mqc2xREN+5kgVLhzc7tbnkOXDPmrNFt9JWCr1PfqW1UAAlmPlPPKNo4uce4D18l2UccdNHYaAf7dcZJJJUyXOpP+2WtpKWesqY6ejglnqJDhkUTC5zj2ADiVOrbsi1hXRskdb46VjxkeMTNaQO9oyR5iMronRmj7TpKgbBbIG9O5oE1S4ZklPeeodw4KRKknxp17QjTvV3BgjbXmOvcuXp9i+rot7cho5sctyoAz68KJ3rSGobI1zrpaKyCNpIMnR7zBjn5TcjqPWuzUUbMamB+YA+ilfgkJHyuI9Vw7Q0NXcJxDQUs9TM44EcMZe4+gK99i+zq82evZertUz0DS0gULHkOl7OlHLHHO7zzjkrrRYVOLPmYWNbYHxWVLhDIHh7nXI8EWt1Ld4bDYa66VALo6WIyFoIBceoDPWTgLZKr/AAiqt9PoFkTHODamsjieB+UAHPwfSwH0LQpoullaw7yrCpl6KJzxuC5zvd1rL3dKi4XKZ01VO7ec49XYB2AcgFjUtPNV1EdPSwyTTyODWRxtLnOJ6gBxJXkre8G+20tVqWvrKhjXz0kAMIc3O6XHBcD244eldhPKKeEvA2LjqeI1MwYTtWrtexfVldA2SZlDQ7zd4MqZjveYhgdgrHvGx/V1ujdJHSQVzGgk+Kyhx9DXYJ9AK6oRc8MZqL3sF0Rwanta5XHVHoLVdXU9BFp+5NfnGZYHRN54987A9qvPZRsubpeUXS9OiqLtjETYySyAEceJAy7qzyHV2q0kWFTiks7cmwLOmwqGB2fae9FzX4SPw7o/1dH+8kXSi5r8JH4d0f6uj/eSL3B+0+BXmMdmPMKr6KpmoqyCqpZHRzwPbJG9vNrgcgj0rtPTdzbebBbrk3dHjUDJSG8mkgEj0HIXEy6z2K1BqNmlmLjlzGyRnnwxI4D2YVhjbAY2v4GyrsEkIkczcRf/AHzU3REXNrpURERERERERERERERFo9XXioslvjqqeGOZpkDHhxIwCDx9YUZbtI5b1r85FR//ACpjqK3+6lmqqQEB725YT1OHEe0Kin5a4tcCHA4IPMFa8mcO+U6KtrZpYXDKdCp7PtIqCD0FuiYf88hd8wC0Ny1lea5r2GpEEbubYW7vt5+1RwlfBKlYxztqrJKyV2hcvuSRz3Fz3FzjxJJySvMuXySvklbkcK0nPX6SvglZFDR1Nxqm09FC+aZ3JrR7e4K09I6DgtzmVV23KmrHFsfNkZ/mPs+dbJLIhdykp6aSpdZg04qMaP0PUXXo6u5b1PQk5DOT5B3dg7/V2q1QKKz244EVLRwNyeoNAS63GltVFJV10rYoWcyes9gHWVSWtNY1OopOiY009Aw5ZFni49ru/u6vao4opKt3BqtZZYMLjsNXn/fAKZw6vl1Hq6gt9q34aCOXpJHng6UNGeXU3hy/+FYqrfY7ZnQ0lRdqhmHTfcocjjuj3x8xOB6CrIUdWGMkyM2BbOGmSSLpZTq7Xw3IiItVWCKiPCf++ab81T/SV7qiPCf++ab81T/SVhhfam+PsVX4r2V/h7hUYr+8GP8AB1+/Sw/M5UCvelrKqk3vFamaDexvdG8tzjtwumq6frERjBtdcxSVHV5RIRey7jRcR+7Fz+Maz9u76092Ln8Y1n7d31qm+Bu+/wBP7Vz8cb9nr/S7cRcgaDutwk1vp9klfVvY64QBzXTOII6RvAjK6/VfW0ZpHBpN7qxoqwVbS4C1kVPeEv8ABi1fLP5HK4VT3hL/AAYtXyz+RyYd2liYj2Z/Jc7K9/Bg95qTz039VUQr38GD3mpPPTf1V0WKdld4e4XOYV2pnj7FXmuVdud2dc9oVbHl3RUTG0zAe4ZPtcfUuqlxhrmXp9aX6Te3g6unwcY4dIcexVOCsBlc7gFbY28iJreJWkXRng5WBtJp2qvUoPTV0hjj5jEbDjzHLs+rzrnNdg7LYBT7PbCxrWtBpmvw0YHlEu9fFb+MyFsAaN5Whg0YdOXHcFKURFy66lEUf1BrPT+nq1lJeblHS1DoxK1jmOOWkkA8AesH1LWfbQ0b8eQ/s5P7VM2nlcLtaSORULqiJps5wB5hTNFDPtoaN+PIf2cn9qy7Tr7TF3uENDbrtFPVzEhkbY3guOM9bccghp5gLlh8igqYSbB48wpQq62+UElbs8qZIhk0s0c7h2jO6fpZ9CsVeNbSw1tHPS1UYkp52OjkY7k5pGCPUvIJOikbJwK9ni6WN0fELhtbvR+pq/Sl6ZcrY5vSBpY+N4y2RhwS093AepbPaLoeu0bdXRytfLbZXHxaqxwcP8Lj1OA6vSFEV2rXRzx3GrSuJc2SnksdHBdQaU2xadvEbY7lIbVV4GWz8YyevDx/HCsWlqYKuETUs0U8TuT43hzT6QuGlsLNerlZKptTaq2elmaecb8A+cciO4qpnwVjtYnW5q3gxp7dJW35LtpFz9o3bhWQSR0+qoG1URODVwNDHt73NHA+jHpV82+tprjRQ1dDPHUU0zd5kkZy1wVJU0ktMbSDx3K7pquKpF4z4b1kLmvwkfh3R/q6P95IulFzX4SPw7o/1dH+8kW3g/afArUxjsx5hVSuqthH4tLd+fL9MrlVdVbCPxaW78+X6ZVpjX7A5/lVWC9oPL+QrAREXLrqUREREREREREREREREVXbRdNSU9TJdKKPeppDvTNbzY7rd5j86tFCAQQQCDzBRQVEDZ2ZSucSV8Eq7Lpomy3CR0joHwSOyS6B27kk5zg5HsWFBs6skbgXuq5h2PlAB9QC2GPYNqpHYXPewsqgjY+aRscTHPkccNa0ZJPcFNdPbPa6tLJbq40dOeJjHGRw+Zvp9Ss+2Wmgtce5QUsUAJyS0cT5yeK9q6tpqCndPWzxwQt5vkdgebz9yyNQTowLZhwpjPmmN/ZY9otFDaKcQ2+nZEMYc4Dynec8ysTUupLfp+n362XMzmkxwt4uf9Q7yoVqjaYzo30+n2O3zw8akaAB+a08/TjzKr6yqlqqiSeokdJNId5z3HJJW3TYc+U5pdB6qCsxmKnb0dPqfQfn2W31Rqau1DUiSsc1sTPvcLODWfWe9eWlLJNqG9RUcW8IvfTSAe8YOZ/gFqaSCeuq4qWkjdLPK4NYxvMkroPROm4dN2kQNw+qlw+eXHvndnmHV6T1qxqpWUUWVu07PyqbD6eTEpy+Q3aNp/j/AHYFu6SnipKWGnp2hkMTAxjewAYC9URcyTfUruAABYIiIi9RUR4T/wB8035qn+kr3VEeE/8AfNN+ap/pKwwvtTfH2Kr8V7K/w9wqMUj0nou96rjqZLJTMmZTlrZC6VrME5xzPcVHFf3gx/g6/fpYfmcukrp3U8JkZtC5qhgbUTCN+w39lA/tPay+L4f9zH9afae1l8Xw/wC5j+tdUIqL41UcB6/lX3wWn4nzH4XNukdlerLbqqz11XQxMp6ashmkcKhhw1rwScA8eAXSSItKqq31RDn204LdpaRlKC1l9eKKnvCX+DFq+WfyOVwqnvCX+DFq+WfyOWeHdpYsMR7M/kudle/gwe81J56b+qqIV7+DB7zUnnpv6q6LFOyu8PcLnMK7Uzx9irzXGmv4PF9cX6PGB49M4DGMAvJHzrstcxeEHafENdeOMaRHXwtlJ6t9vknq7A3196qMFeGzFp3hW+NRl0IcNxVZLrzZLVtrNnVjkY7e3YOiPcWktx7FyGugPBw1HHJbazT9RJieJ5qKcOd75hxvNHmIz/3FWWMRF8GYbiq7B5QyfKd4V1IiLlV1S5r8JH4d0f6uj/eSKqV2DrPQlj1e6GS7QyiohG6yaGTccG893rBHnChl42L6YpbTWVEUly6SKF725maRkAkfkro6PE4Y4mxuvcaLnKzDJpJXSNtY6rnFTXYz+Muyfnv+g5QpTXYz+Muyfnv+g5WtV+y/kfZVNL++zmPddaoiLh13Kx7hQ0lypH0tfTQ1NO8YdHKwOafQVVGqNh9prGyzafqpaCoJy2GU9JD5h+UPPk+ZW+inhqZYDeN1lBNTRTi0jbrlHUWyjVVlY+XxJtdTsBJkpH75Az/h4O7+AKgj2OjeWyNc1w5hwwQu6VENoehrbq+2SCaNkNyY0mCraMOaeoO7W93qVvT4ybhsw8QqeowUWLoT4FciK2dgOrqi36hjsNVK99vrciJh4iKXmCOwHBB7yCqncC1xa4EEHBB6lstLSug1NaZozh8dXE5p7w8K5qYmzROY5UtLK6GVr28V2uua/CR+HdH+ro/3ki6UXNPhHva7XlMGnJbQRg9x35D/ABXOYP2nwK6XGOzeIVVrqrYR+LS3fny/TK5VXVWwj8Wlu/Pl+mVaY1+wOf5VVgvaDy/kKwERFy66lERERERERERERERERFBrpq6bT2paijubHT0L8SQvaMPY09X+YZB+vqU5Vb7YreTT0VxYD5BML8DqPEH2H1qaBoe/K7etKve+OLpIzqFKIdZ6flZvNuUTe57XNPtCxK7aBp+lB3KmSpcPyYYyfacD2qjnOXw5ysmYcwnUlUT8dmtYAev5VjXfahVSAstdHHTj/wBSU77vVwA9qgV2utbdagz3Cpknk6i88G9wHIDzLBc9eT3q0p6Nkf0hU1ViE0/7jr+y+nvXwxr5pWxxNc+R5DWtaMkk8gAvqmgmrKiOCmifLNId1rGDJJ8yuvZ9oSOyNbXXVrJbnzY0HLYR3dru/wBXapKmpjpGXdt3BR0VDNiEmVmjd54f2vbZto4WCk8cr2NN0mHHjnoWn8kd/afR55uiLlJpnTPL37SvoFNTR00YijGgRERRKdERERFRHhP/AHzTfmqf6SvdUR4T/wB8035qn+krDC+1N8fYqvxXsr/D3CoxX94Mf4Ov36WH5nKgVvNO6rvenI5o7JXvpGTEOkDWNO8Ry5g9pXS1sDqiExt2lc1RTtp5hI7YF2ci5I+2hrL48m/Zx/2p9tDWXx5N+zj/ALVR/BJvuHr+FefG4ftPp+V1ui5I+2hrL48m/Zx/2rfaD2haquWsrNR1t4llpp6pjJGGNg3mk8RwasX4PMxpcXDTn+FkzGYXuDQ068vyumVT/hLRk6WtcuDutrd0nPax3V6FcCie1KxP1Doe5UcEbpKlrOmga04Je3iAO3PEenq5rRo5BHOxx2XW7WxmSB7RtsuQVe/gwe81J56b+qqJkY6N7mSNLXtJDmuGCD2FXt4MHvNSeem/qrpsU7K7w9wuZwrtTfH2KvNQXbFpR2qdJyCkj37jRnpqcDm7/Ez0j2gKdIuUildE8PbtC6yWJsrCx2wrhaRjo3uZI0te0kOa4YIPYVmWS6VVlutLcbfJ0dVTvD2HmPMe48ir12xbLp7rVvvem4mGpcCamlGG9IR+Wz/Mesdfn58/SMdG9zJGlr2khzXDBB7CuxpqmOqjuPELjammkpJLHwK6w0DtJs2q6eGJ08dHdiAH0krsbzv/AGyffDu59ynK4VUntWv9VWqNsdHfKwRt5NlcJQPMHg8OHJVc+C3N4XW7irWnxuwtM2/eF2GtXqmaKDTtxdNIyNpp5GgvcACS04HFcxS7WNayM3TeiBjiW00IJ9IYoveL5dL1KJLtcKqsc3i3ppS4N8wPAehRRYLIHAvcPD/QpZcajLSGNPj/AKVrlNdjP4y7J+e/6DlClOdilPNNtHtL4opHsic90jmtJDBuOGSeoK7qv2H8j7Kjpf32cx7rrFfMj2RRuklc1jGguc5xwAO0lfS588Ie4aiFxio6iN0GnzgwuiJLJn8zvntGODe7K5Gkp+syCO9l19XU9WjMlrqy6varo6mrjSuu7XuDt0yRRPfGD+cBgjvGQpZarrQXem8YtdZT1cOcF8MgeAew4XEKzbTdbhaKnxi11tRSTEYL4ZC0kdhxzV1JgjC39Nxv3qkjxt4d+o0W7l26tLrK/wBNprTtZcqtzR0bCI2E4MjyPJaO8n+K5nZtY1qxgaL24gdtNCT6yxRe9Xq5XupFRd66orJWjDTK8u3R2Ach6FBFgr8wMjhbuU8uNsykRtN+9YEj3SPc95y5xJJ71JtmVtkuuvLLTx5AFS2V5AzhrDvH2BRhdF7AdGSWq3yX65wblXVtDaZrx5TIut3dvcPQO9W9dOIISd50CqKCnM8wG4alW+ua/CPp3R64pZsO3JaJnE8sh78gejHrXSiqHwitNvuFhpr1TNJkt5LZmgc4nEcfQcegk9S5zC5BHUtvv0XR4pGZKZ1t2q5zXVWwj8Wlu/Pl+mVyquqthH4tLd+fL9Mq4xr9gc/yqfBe0Hl/IVgIiLl11KIiIiIiIiIiIiIiIiLCvduiu1qqaGckMmbu5AyQeYPoOCs1F6CQbheOaHAtOwrma5U01vrZ6SqYWTQvLHDvH8FhPer/ANX6MoNSASvc6mrWjDZ2DOR2OHWPUe9QI7JrkZSPdGj6PJwcOzjzY/iujpq+BzbvNiuJrMHqo3kRNzN3H8qt3OytzpnTFy1HUFlviHRMIEkzzhjM/P5hkq17LswstEQ+udLXyjB8s7jP9I/iSpxTwRU0LIaeJkUTBhrGNDWtHcByWNRjDGjLALniVNSf/OSPOaqNhwG3z2e6jmjtHW/TcDJGME1wLcSVDs+kNHUPapOiKgklfK7O83K6yGCOBgjjFgEREWClRERERERERUh4StHVVb9O+K000+6Kje6NhdjPR88K70WxSz9XlEgF7LXqoOsRGIm11xH7j3P4urP2DvqT3HufxdWfsHfUu3EVr8cd9nr/AEqn4G37/T+1xH7j3P4urP2DvqT3HufxdWfsHfUu3ET4477PX+k+Bt+/0/tcR+49z+Lqz9g76lJNnFsr4deWGSahqo421kZLnQuAHlduF1wixfjTntLcm3vWTMFaxwdn2dyIiKkV4qe2o7Ixeaqe7abMcVfK7fmpnndZK7jlzT1OJ554Hnw6/nwebLcrJLqSC7UNRSS71OAJWEB2Okzg8jzHLtVxot018roDA7Ueq0hQRNnE7dD6IiItJbqKF6y2bae1T0k09N4pXu4+NU2GuJ/zDk70jPeFNEUkcr4nZmGxUckTJW5Xi4XNV82Iaioi51rnpLlHxwA7opD6HcOz8pQyo0PqmnduyaeupP8A7dM949bQV2Qis48ZmaLOAKq5MFgcbtJC4rZpq+vfusstzc7O7gUshOezktvbNnGrri7ENirIxniahogx/rx2Lr1FI7G5LfK0LBuBx3+ZxVC6Y2Eyv6ObUlyEYzl1NSDJI73ngPQD51c2ndP2vTlD4pZqOOmhJy7d4uee1zjxJ862iKuqKyao/cOnDcrGno4af9sa8d6LGuVvpLpRSUlwp4qmmkGHRyNyCslFrAkG4WyQCLFUXq7YZvSGfStY1rSeNNVk4b+a8D2EelVjd9AaqtUhbVWOtcB+XAzpm+tmQuwkVpDi88Ys75ue1Vc2DwSG7fl5bFxGbPcxI5ht1YHt5tMDsj0Y7lvLNs91Vd3tFLZauNhOOkqG9C0d+XYz6MrsBFO7G3kfKwKBuBsB+Z5VQ7PtjdJaZ4bhqKRlbVsw5tMBmFhwPfZ98Qc9yt5EVTPUSTuzSG6toKeOnbljFkXzLGyWN8crWvjeC1zXDIIPUV9IoVMud9o2x2uo6qau0pEaqhcS40gP3SLubn3w9vn5qztilLUUWz6hp62CWnqI5JQ+KVhY5p3zzB4hTpFuzV0k0Qik1tvWlDQRwTGWPS+5ERFpLdREREREREREREREUavWutN2S4SUN0usVPVsALo3MeSMjI5AjksmMc82YLrB8jWC7zZbmuulvt7mNr66lpXPGWiaZrC7zZKy43tkY18bmuY4Atc05BB6wucrrb9IXzV9Td75rhtRSyzOf0DKaQODM+TGHEcABgcB8+Vemlb3Zbzb8aeqo6ilpd2HDA4bmBwHlDPJbVRS9C0EXPHQgDzWtT1XTOINhw1BJ8lukXlV1VPRU0lRWTxU9PGMvlleGtaO0k8AodUbVNF08ro5L5GXA4JjglePW1pBWuyGST6Gk8gth80cf1uA5lTZFqNP6ls2oY3Pstxp6vdALmMdh7QestOCPSFt1i5pabOFismuDhdpuERaW/aqsdgIbeLpTUshGRG52Xkdu6Mn2LSUu1LRlVMIo75E1x65YZY2/wCpzQPas2wSuGZrSRyKwdPE05XOAPMKaovKkqYKynjqKSaKeCQbzJInhzXDtBHArHvN1orLbpa+6Ttp6SLG/I4EgZIA5ceZCjDSTlA1UhcAMxOizUWr09qC16ippKiy1baqGN+45zWuGHYzjiB2raI5pabOFijXBwu03CItHqLVdk05JDHe69lI+YF0Ycxx3gOfIHtC1H20NG/HkP7OT+1SNglcLtaSORUbp4mHK5wB5hTNFoNP6xsGoqx9LZrlHVVDIzK5jWOGGggZ4gdZHrW/WD2OYbOFis2Pa8XabhEWq1DqG1adp4p71WNpYpXbjHOa45djOOAPYtHHtN0c9wa2+04J/wATHgestWbYJHjM1pI5LB08bDlc4A81MUWsst/tN7jL7RcaWsAGSIpAXN444jmPStmo3NLTYiyka4OF2m6Io79munvdz3GNzjFz6XoegLH53+zOMe1ZeotSWjTkUMl6rW0jJiWsLmuO8RzHAFZ9E+4GU3PcsOljsTmFh3rbosa3V1NcqCGtoZWzUszd+ORucOHbxWmt+tdO3C8G1Ul0ikuAc5nQ7rmnebnI4jGeBXgjeb2B029y9MjBa5GuzvUiRFodQavsOnqqOmvNxjpZ5G77GOa4ktzjPAHrC8axzzZouV657WC7jYLfIiwrtdrfaKfp7pW09JCTgPmkDQT2DPNeAEmwXpIAuVmooOdq2ihJuG9t3s4yKeYj17mFKLLerZfKY1ForqesiacOMTw7dPYRzHpUj4JIxd7SB3hRsnjkNmOBPcVsF51E0VPC+aolZFEwZc97g1rR2knksG/Xy26fohWXiqbS0xeGB7gT5R5DgD2FVNtQvmmtaUtFS02soaGmhc58sZp5XiU8N0nAHLB9akp6Z0zhcHLxsT7KOoqWwtNiM3C4HurhoLjRXBr3UFZTVTWHDjDK14b58FZSq7ZVXaKsNPFZ7LemVlyrHAyPLHtMrwOQBGABxwPnU51Fqaz6cZA691zKRsxIjLmuO9jnyB7QvJYC2TIwHu01PgvYpw6PO8gcddB4rcIsa2V9LdKCGtt8zZ6WZu9HI3k4L9uNbT22hnrK2URU0DS+R5BO60czwUGU3y21U+YWzX0WQi1WntRWrUVPLNZaxlXFE7ce5rSN04zjiAsS86ysFluTLfdLlHT1jg1zY3McSQTgcQMLMRPLsoab8FgZWBuYuFuN1IEXjXVcFBRT1dXII6eCN0sjyCd1rRknh3BRL7aGjfjyH9nJ/ajIpJNWNJ5BHzRx6PcBzKmaKGDafo0n8OQ/s5P7VJLtd6C02p9yuNQ2ChYGl0rgSBvEAcAM8yEdDI0gOaRfuXjZo3Alrgbd6z0Ws0/fbbqGifV2aqbVU7JDE57WkYcACRxA6iPWtmTgEnksHNLTYixUjXBwu03CItDp7V9i1FUSwWW4x1U0TN97WtcMNzjPEDtX1qLVdk05JDHe69lI+YF0Ycxx3gOfIHtCz6KTNkym/C2qw6WPLnzC3G+i3iKIwbSdHzuwy/UoOQPLDmD2gKU0lTBWU8dRSTRTwSDeZJE8Oa4doI4FePiez62kc0ZKyT6HA8l6ovxzgxpc4hrQMkk4AUPr9pmj6Gd8VRfIC9jt13RRvlGfOxpBRkT5NGAnkvXysj1eQOamKLT6d1PZdRxOfZbjBV7oy5jSQ9o7S04cB5wtwvHNLDZwsV61zXi7TcIiIsVkiIiIi5k2rUkdfto8Tn3uhnlpon7pwcODQcetdNrmDa82qfthkbb3btY59OITkDD91u7z78K1wj953/U/wqrF/wBlv/YfyrW+0vpH/wBGt/3B+pSnSGk7XpGkqILQyZsczhI/pH75yBhVV7nbZP8A6z/7tP8AUrDtUWoI9m9ZHqI9NehTz73Fp3uDt0eTw5YWFQJcoDpg4E7AbrKnMWYlsJaQNpFlSmoLpc9q2vorVRTujtolIgYfeRsaDvSuA5nGfWArVt2xnSNNTCOqpqmsl3cGWSdzTnA4gNIHz81X3g0GL7JrqHAdP4n5J693fbn27q6JU2ITvgeIITlaBuUOHU7J2GeYZnE71QuoNjt1tV+pq7RFUejYekb00wbJC4HqOOI/8OVYm1PV8ukNLCphETrlUEQwtOd0Oxxdjrx34U2VE+E90m9p3geixPxz1/c+f/nao6eV1bPHHNra/jv1UtRE2igkkh0vbw3aLV7Mdm7taQy6h1PV1L6eaRwY0O+6TkcC8vOfJzkduQeWOM+uuxbS1VRujoY6mhqN3DZWzOkwc8y1xOezqUo2bCJugbAKfO54nGTk58rHle3KkiwqK+fpTlcQAdAs6egg6IZmgkjUrmzRN8uuzfXhsF4nlda3SiF7CT0YDj5MzAeXPJxzGesK19uf4r7x54f3zFVPhHGL7OaIRgdL4kzfI6/Lfj0//pWdtjMp2QV5qAROY6bpAep3Sx59q25QHyQT2sXEX8wtOIlkdRBe4aDbyK03g1fBK5fLT9Bqt1VF4NXwSuXy0/QardWhiHaX81YYd2ZnJUD4Tf4SsP6KX52qRaX2R6WuOmrTW1MVWZ6mkhmkLZyBvOYCcDzlR3wm/wAJWH9FL87V5WKg2svslvda6vdoHU8Zpx0kAxHujd5jPLHNWbQ80ceSQM27Tbeqx5YKyTPGX7NgvuCtbSOz+xaTuMtbaI6hs8kRhcZJS4bpIPLztClqhOzGm1dT01f9ms3SyuczxfymOwMHe956FNlTVBd0hzOzHjtVzThvRjI3KOGxU94S/wAGLV8s/kctfs22X6d1Foa3XO4Mq/G6gSb7o5t0cJHNGBjsAWw8Jf4MWr5Z/I5SjYj+K+yeab989WPSvioGuYbHN+VW9EyWvc14uMv4VV7QtmVToqJt+0zX1T6emc0u3j92hP8AjDmgAj0DGetWjsf1nJrDTzzW4906NwjqHAACTIO6/AAAzg8O5STWPQjSV68ZOIPEpukOM4buHPDzKk/BmMnu7eQHfcvFm7ze129wPz+tC81dI58v1M2FehgpKtrItGv2hfFptMl18IWs3CWspKp1VIQM8GAYHpcWj0rf+Ez+BrL8of8ARVxx00EU0ksUETJZPfvawBzvOetU54TP4Gsvyh/0V5TVPT1UWlrC3olTTCCll1vc39VPdln4urF8mHzlcu3x1VDrC7VVCZGTUtbLMJI+ceJTh3oOF1Fss/F1Yvkw+cqmNmtJBX7X71SVkTZaeY1jJGOGQ5pcchTUUgikneRe35KhrYzLHAwG1/wFcmzDV8esNNR1LiBXwYiqmAYw/Hvh3Hn6x1KovCR+GNr+Rj6blg1Edx2PbQWSRl09qqMkDkJoSeLT/nb2+bqOF67f62nuWobJW0UjZaaegbJG8HmC9ykpqcR1TZI/ocDb8LCpqDJSOjk+tpF/yugtS3iCwWGuulUCYqWIybo5uPU0d5OB6VzvpaxXXa3qasuF5rZIqKA+U5oJ3ASSIo88Bjv85zlWpt+dKNnFUIyQwzRCTvG8P44WD4OPQ/YLU9Hu9L46/pO33jMexalMer0jp2fUTa/BbdSOsVbYH/SBe3FZ7djWjxTdEaSqL+H3U1Lt76vYo1pzZpftJ7QYKuw1ebHvtErpJAHviPvmubjB7jjsPBSDaTrXUmnL9DR2Oxe6FK+nbK6XoJX4eXOBblvDkB61FrHtg1BV6qttnuNno6V1RVRQSNcyRr2B7gM4J54OeKyiFY+MuvmBG83WEvUmSBtspB3CykPhGfAOH5bH9Fyjey3Znp7UejKS53OOqdVSvkDiybdGA4gcPQpJ4RnwDh+Wx/Rcq80JRbSZdNUz9LVO5ai5/Rt6SIYO8d7g7jzypabN1IZH5Tm2k2UVTl66c7C4ZdgF1bVj2V6ast2prjQxVQqad2+wvnJGe8KFeE5/wtg/Pm+Zqkmzmk2gwX57tYVHSW4wuAG/EfLyMe949qjfhOf8LYPz5vmaoqYv66wPfm7733FS1IZ1J5YzL3WtvCj+xDWsun7s2w3cuZb61zXRGXyehkcMtPH8lwI9h7c3VtN/F/f/AJHJ9FVbr7Q7rxs607frVCXV9JbKcTsYBmWIRNOe8t+b0L1sOuhqXZRf7ZcZB7r0VA8ZP/WjDcB/nHI+g9fCSeNs721MQ2EBw8dqjgldAx1NKdou0+GxZ3gz/gC8fKWfRUR26/jSo/0EH03KXeDP+ALx8pZ9FRHbr+NKj/QQfTcpYv8AIP5fwFFL/jmc/wCSr02gfATUX6uqP3blQGxTRtp1dU3Vt5bM5tMyMxiOTc4uLs59Sv8A2gfATUX6uqP3blzXsxptYVE1f9hU3RSNazxjy2NyOO77/wBPJQ4fm6rJldlNxrsU+IZetR5m5hY6bVdQ2L6RBB6Gt/3B+pZe29jY9ll2YwYa3oAB3dMxRjT9BtXZfbc67Ve9bm1EZqR0kBzHvDe5DPLPJSnbn+K+8eeH98xQfP1iIPkD9RsN96n/AE+rylkZZodotuWl8G74CVn6xk/dxq1ZPvbvMVVXg3fASs/WMn7uNWrJ97d5itev7S/mtig7Mzkud/Bo+FF1+R/ztWX4Tf4SsP6KX52rE8Gj4UXX5H/O1ZfhN/hKw/opfnarc/5Mcv4VOP8AGHn/ACt/bdjWmrlpqgnD66Crnpo5TK2UHyiwE8CMYyeShWzCtuGjtqTtOuqHS0ctQ6mmY0eS84O48DqPL0ZC9jta1XaLHR0rrNTUsYgbFBUTQSDeAaAHDJwTjj2LfbEtGTV1c3Wd7qWVEsrnvp2h4eS85DnvPIEccDmDx4YWLuliikNS67Ts36rJvRSyxilbZw1O7RbzwibpU0OjIKWmc5jK2oEczhjiwAu3e3iQPQCOtarZdsy0vdtIUVzuUT7hUVLS533Z8bYyCRugMI5Y61ZmtNMUWrbFJbbhvNaXCSOVnvo3jk4esjzEqjpNn+0LRzpHadrJJ6dxy7xGcjPVl0bsZPmBWtSyNfT9Cx+R178L+K2aqNzKjpnszttbjbwUjg2TXWwa7orlpatZHbY5GPd08v3RrSfLZwbhwxn1+lXWqL0LtcukV9ZaNawtj33CLpzD0UkT+A+6N4DHoGM9ivRa1eJw5on4aHitqgMBa4waa6jgiIi0FvoiIiIuZdqlVFQ7ahV1BLYYJqaR5AyQ0BpPBdNKNXrQum73cJK66WqKoq3gB0jnvBOBgciByW7Q1DKd5c8aEW0WlXU76iMNYRcG+q0X24dG/GE3+2k+pSXS+p7Pq2jqJbPO6ohjd0cgfE5nEjscOK1P2r9G/EcP7ST+5b3TunLTpyGaKy0baSOZwc9rXOOSOviSsZTS5f0g6/fay9iFVm/VLbd17rne90F32Ta8FyoomyUEj39A453JIjzjdjk4DHqBVtW/bFpCppOlqK2aklDA50MkD3HPWAWgg8eCnlfQ0lxpnU9fTQ1MDgQWSsDhxGOR7iVDKrZLoyokL/ckxEnJEdRI0H0b2B6FsuqoKgDrAOYbxbXzWu2knpierEZTuN9PJQTUu2G5XK+U1v0LTGRrnbgfNDvPmcTw3W54DvPHzYU82maTqdX6Kjp+DLtAGzxtyA10gbhzOzjkjPbhb7Tuk7FpzeNmtkFM9wwZBlzyOzecScelbxQyVMbXNNO22Xedp5qaOmkc1wqHXzbhsHJc8bMdpP2HU8untVU1WyOCR248gl8HawsPHGeI8/YrBu+2PSVHRuloquWvn3SWQxwvZk9QJcBjj/8AClGotIWHUeDebZDUPHJ+Sx/V+U0g9Q61o6LZPo2lmbKLT0rmkECaeR7f9Jdg+kFTPno5ndJI0g7wLWKhZBWQt6ONzSNxN7hVLoy03TaZtBN+usBbbY5WyTO4hmG+9ib28hnHeeZ42xtz/FfePPD++YpvSU0FHTx09JDFBBGN1kcTA1rR2ADgFj3m1UV6t0tBdIG1FJLjfjcSAcEEcuPMBRSVvSTMfazW2sO4KSOi6OF7L3c69z3lUPsU13YdLafraS9VMkM0tT0jQ2FzwW7oHMDuVlUO1fSVdW09JT18rpp5GxsBp5BlxOBxwsj7V+jfiOH9pJ/cvWl2b6SpKmKop7LEyaJ4exwkk8lwOQffKSeajmeZCHXPJRwQ1kLBGC2w5qr/AAm/wlYf0UvztUo0ttW0nb9MWijqq6ZtRT0cMMjRTvOHNYARnHHiFOtRaUsmo5IZL3QMq3wgtjLnuG6Dz5EdgWo+1fo34jh/aSf3L0VNO+BkUoPy8LI6mqGTvmiI+bjdZeldeWDVNfJR2aqkmqI4jM5roXMw0EDOSO1wUoWg0/o6wadrH1VmtsdLUPjMTnte45aSDjiT1gepb9aE3R5v0r271vw9Jl/VtfuVPeEv8GLV8s/kcsTZltL01p/Qltt1yq5mVlOJN+NkD3c5HuGDjHIhWvqHT1q1FTxQXqjbVRRO32Nc5ww7GM8CO1aH7V+jfiOH9pJ/ct6OpgNOIJQdDfSy0ZKacVBnhI1FtbqqNom1CfWEH2P6YoagU9WWsc57fu0p3uDWhpOAcDvPcrN2O6Ok0lps+OjduVaRLUM4ER4zutyOeAePeTjvk1j0zZLFxtFrpKV+MGSOMb5HYXcz61t1HPVsMfQwts31KkgpHiTp5nXd6BFS/hM/gay/KH/RV0LU6h05adRwxRXqiZVxxO3mBznDdOMdRChpJhBM2R2wKarhM8Lo27StVss/F1Yvkw+cqn9k/wCOy6fpKv6ZXQNsoKW10ENFQRCGlhbuxxgk7o7MnitVbNH2G13h90oLcyGveXF0we8kl3vuBOOKmjqmN6W4+vYoZKR7uisfo2rG2iaSp9YadloZN1lUzMlNMfyJMcM8PenkVyZc4q6jrBbbiHtkonuiEbvyPKyQO7OT6V22o5etD6bvdwdXXS1Q1FW4AGQuc0kDlnBCloMQ6sCx4uPYqLEMP6yQ9hs73CztVWWHUWnq61VDzGypjLN8c2nmDjrwQDhc76N1BctlWqaygvdJUOoZTuyxtGN7B8mWPOAfXxB7l06tde7JbL5Ttgu9DT1kTTlolYCWntB5j0KClqhE10UguwqeqpDK5ssZs8KIw7XtGSU5ldc5InA46N9NJvH1NI9qpuou1NqTbpQ3K1CWSlmuNKWFzCCQzcBOOoeST5lcv2odF9Lv+5T93/B41Lj6WfapPYdM2XT7SLNbKakc4brnsZ5bhnOC4+UR3ErYjqaWnzGEOJItrZa8lNVVGUTFoAN9LqCeEZ8A4flsf0XLQ7Kdo+m9PaKo7ddKuWKrifIXNbA9wwXEjiBjkVb1+sdt1BRCjvFK2qpg8PDHEjyhyPAjtKj32r9G/EcP7ST+5YRVMHV+glB230ss5aafrBnhI2W1uvyy7TtLXm6U9voK6V9VUO3I2up3tBPnIUD8Jz/hbB+fN8zVY1s2faWtlfBW0FoihqoXb8cjZH5afS5bLUWmbPqNkDb3Qsq2wkmMOc4buefIjsCwinggnbJGDYcbXWUsE88Do5CLnhey89DcdEaf/V1P+6auf9sWj6jSV9luVpbJHaa8OblhOI3OB34z2A5OO7I6l0tRU0NFRwUtKwR08EbYo2A53WtGAPUF4Xm1UN6t8lDdKZlTSyY3o35wcHI5cQvKWsMExfuO0LKqoxUQhm8bCqn8Gf8AAF4+Us+iojt1/GlR/oIPpuV+6d05adOQzRWWjbSRzODnta5xyR18SVi3nRtgvVyZcLpbY6isaGtbI57gQAcjgDhTMrmNqnT2NioH0L3UrYLi4X7tA+Amov1dUfu3KhNh+rrPpSpuzr3O+FtQyMRlsbn5ILs8h3hdKV1JBX0U9JVxiSnnjdFIwkjea4YI4dxUS+1fo34jh/aSf3KOlqYmQuhlBs7gpKqmlfMyaIi7eKwRth0aTj3Qm/20n1KRa3sw1Po+4W2J4DqmLMTiOG8CHNznqyAtWNmGjQfwHD+0k/uUyjY2NjWMGGtAAHcoZHwsc11Pe442U8bJntc2otY8Lrm/ZHrWLQtbcbLqaKemhfKCXdHkwSDgd4DjgjHLPLlxU61ntjsNNZ549P1D66vlYWxuET2MjJHviXAcuwKeaj0pY9Sbnu3boqp0bS1r3Etc0HqDmkFai1bMtI2uqbU01njdMx++wzSPkDT1YDiQtt9TSSv6aRpzcBaxWoymq4mdDG4ZeJvcfwoh4Oumqm3WqsvNax0fj4ayBjgQejGSXeYkjHm71ovCb/CVh/RS/O1X8tHqLSlk1HJDJeqBlW+EERlz3DdB58iOwKOKu/5XWJB5crKSSh/4vV4z587rVz6aotV7OrbbLgCGuo4XxyNHlRPEYw4es+gkKmdFahuGy3V9VZL4C63PkAm3QSBnlMzhkjHMdY7wukqaCOmpooIGBkMTAxjR+S0DAHqWo1DpWyaifC+9W6GqfCCGOcS0gHqyCDhY09Y1gdHKLsd6L2oo3PLZIjZ7fXmottc1ZetM2a33PT8ME1JK4tnlkYXhoIBYeBBAPHjy5doXnpzbBpi4WyGS6Vgt9du/dYHxvcAR1tcAQQerrVhspoWUjaURtNO1gjDHeUN3GMHPPgobW7KtG1dS6d9mZG9zt5whmkjae4Na4ADzALGKSmLMkrTcbxt8brKWOpD88ThY7je3hZUpruvi2kbRaVmmKWR29G2Dfc3dMm6XEvI6gAevjgehdQxt3GNblzt0AZcck+daTTuk7FpzeNmtkFM9wwZBlzyOzecScelbxKupbMGsjFmt2X2r2kpnQlz5DdztttiIiLSW6iIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiLxraqGio56qqkEVPAx0kj3cmtAySfQqXm2k6s1bdZ6LQNqYKaM/wDEysBdgHmS4hjc9hyVsQUz5rlugG0nQLXnqWQWDtSdgGpV3IqSuOqdpmkYW1uoKCjrqDH3RzGjEfIDJZy49oI4lW3pq8QX+xUV0pWubDVRh4a7m08iPQQQvZqV0TQ+4IO8G68hqmSuLLEEbiLLZIiLWWyiIiIiIottPvdZp3RFwultcxtXAY9wvbvDypGtPDzErONhkeGDadFhI8RsLzsGqlKKO7PLtVXzRlsuVwc11VUMc55a3dGd9w4DzBSJePYWOLTuXrHh7Q4bCiKtLRrG7Ve2G4adldD7mQMcWNEeHZDGn33nJVlrOWF0RAdvAPmsIpmyglu4keSIiKJSoiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiKvNvNTNT7OK1sGQJpI43kZyG7wPV24A9K9th1DTUmzm2TU8cYlqd+SaRo4vdvuAye4AD0KQa50+3VGlq60ueI3TtBjeRnde0hzT5sgZ7lTuzzXcuz/xjTGsaSqhjge50L2t3jHniRjrYTkgjPEnqPCzhaZqQxR/UDe3EWVXM4QVYlk+ki1+Bur+c0OaWuALSMEHrUY19UX+g0+0aOoY6ivfKGYw0CJhBJeASATkAelQrU+2q1x0hg0vDPX3GXDYnPhLY2knHEHDie4D0rVbW7tqmLQNgN03qKSre8XHxUEBvHLGHjw8nORnmFjBRSh7M4Audh/CznrYix+Qk2G0flfuo5dpGirWy919+o66BrmsmpywEDPL8kZ4nGQQeXMcphqzXslDsyptSWyFrp6xjGxh/ERPdnJPbggqoNZQaHh00/wCxOtudwucu70jpHP8AJYCMukBa0dgHeQrBt10orVsKtEl2tEt1t0jejnhZyY3feQ8nqAIHHtIW5LC0tY9zbnNbZluOS0opnBz2NfYZb7c1jzWutUe0e42Wmv8AZdT0d0lkDHmiZ0Y4Hm05aGhwOQRw5HB5BWDrCv1VDpCklsFtjffZ+jE8W81wp8sJeRk4dhwx1888VSOpqfQlDanXXRd/uVNeGlphpml4xxGRndBaRzzvdXXwUn2j3rUbNl2mJqmeqp3VWG10sYLHnh5AdyOSBnqBI70kg6R7CAACd7bHx4hI5+jY8EkkDc644XHA/wAL11JJtL0faBfq6+0tZEC1s9OI2kR73AcN0D3xxwI6uYUg2k3hmoNhtRdYmbgqo6d5Z/hd0zA4d+CCMqsdYwaGh0zJ9itZc7hc5d3fc9z8MYHAl0gLQO4d5BUxuX/LNF+jj/8AyQsnRD9J5FjnA2ZdOSxbKf1YwbjITtza81h6FptfX3RlAzT9fSWe100boonSe/qXbzsuzuEgAkjq5dakezbWd9+yufSWsww3KNrnQzBoBfgb2Du8CN3JBx1ceK0+yzaVZrDpKltGofGKGemY58TzA5zZmOcXAt3QTnieYxw5rw0PI/XG2Wo1PSU8kVqo2+S6RuC49HuNBI/KJJd5hhYzMLul6VgDRcg237td91lDIGiLonkuNgRfdv03WWRpz/mNvH6N/wC7YpFqtm0K8amnoLE6Gz2eJuWVji0mbgOvBI4nkAOXNR3Tn/MbeP0b/wB2xR+5XCgvG0++U20O5VdLbqYyxUsTC5rAA8bow0HGWceXHt5BOjLpA4AGzBuv5BBIGxlpJF3nfbzKluktVanse0CLSOrqiCvbO3MVS1oDuLSWkHAyOBByM55Ht+doesdUWzaZRWXT80b46iGMMppImlpe8uGS7G8AOB59SgmnRZxtisg02ap1qErRC+ozl+AQS3PHdyCOrkVMNX/8w1g/RxfO9ZOhjbMCWj6CbWtry3LFs0joSA4/WBe99Oe9Y2qrrtE0FPRXW8XekuNFPL0b4Y2jczxdu8WAjIBwRx4cVYGudewad0ZSXmnibLU1zGOpIXngd4B2XEdQBz38B1rSeEZ8A4flsf0XLSbRrBW3jZHpSrt8L530FJBJJGzJO4YWgkNHPHDzDKgY2OcRPkAFyQbaX4Kd7pYHSsjJNgCL624r0prbtVuVqjvTL9TQSSR+MRUW6Ad0jIaW7m7nHIHPec5U0prvquTZ26tNnA1O0bgpngNa47wG/jP+E5xnmForbtl0yNNxzVEs0dxjhANGYnZc8N5NcAW4J5Ekd4CxNd6wu122SC9WelqraZ5xHLxO82HiN4OwOBO6MjHPmsXRzSOa18YaM3C3h3hZNkhja5zJC45eN/HuKwLnBtQs9ik1DV36lzAzp5aEsad1nNwPk4yOHAHtwe2yNnepHar0pSXSWJsU795kzGA7oe04OM54cj6VQ9ZBoU6KbPQ1lxrdSSUoZ0IdJkSY8rIxjdByefIdatTwf/xdQfKJfnCzrYh0BeRYg2+nL/6sKKU9OGA3BF/qzf8AhVkIiKmV0iIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIixLjbKC5xCO5UVLVxjk2oibIPUQewepZaL0Eg3C8IBFitZarBaLQ7etdroqR+CN6GBrHcefEDKzqulp6ymkp6yCKop5Bh8UrA9rh2EHgV6ovS5xNydV4GtAsBotXR6estFTzQUlpt8ME33yOOnY1r+OeIxxWdFSU8VKKWKnhZTBpb0TWAMweYxywvZELnHaUDGjYFp4tLafiq/Go7Ha2VO9vdK2lYHB3POcc+PNbOrpaesppKesgiqKeQYfFKwPa4dhB4FeqIXuJuSgY0CwC1lFp+z0ME0FFaqCCGbhKyOnY1rx2OAHEedZLrdROofEnUdMaMcOgMTej5597jHPispEL3E3JQMaBYBays0/Zq2ljpqu1UE1PEMRxyU7C1n5oxw5nks2kpaeigENHBFTwjiI4mBjR6AvZELnEWJQNaDcBYjLbQx1rqxlFTNrHc5xE0SHq99jK8brYrTdnsfdLZQ1j2DDXVEDZC0ZzgEjl3LYoge4G4KFjSLELDFqtwkp5BQUnSU4DYXdC3MYHINOOHoX7LbaGWsZVy0VM+rZjdmdE0vbjlh2MhZaJmPFMo4LwraKlroeiraaGpizncmjD257cFesUUcMTIomNZExoa1jRgNA4AAdQX0i8ubWXthe60ztKaedU+MOsVrM/HL/ABSPJz34W2dFG+ExPYx0RbulhGWkdmOxfaL0vc7aV4GNbsC1VBpyyW98rqC0W6mdK0teYaZjN5pGCDgcu5Z1FR01DD0NFTw08Wc7kLAxue3AXuiF7nbSgY1uwIiIsVkiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIv/9k=";
+var PART={nom:"",prenom:"",email:""};
+var adminLog=[];
+var st={sc:null,i:0,dmg:0,log:[],time:0,done:false,pick:null,order:[]};
+var BACK=home;
+function adminStore(list){try{localStorage.setItem("eigsi_admin_log",JSON.stringify(list.slice(-300)))}catch(e){}}
+function adminRead(){try{return JSON.parse(localStorage.getItem("eigsi_admin_log")||"[]")}catch(e){return []}}
+function report(ev,data){
+  var now=new Date(),pad=function(x){return (x<10?"0":"")+x};
+  var entry={d:now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate())+" "+pad(now.getHours())+":"+pad(now.getMinutes()),
+  nom:PART.nom,prenom:PART.prenom,email:PART.email,ev:ev,data:data};
+  adminLog=adminRead();adminLog.push(entry);adminStore(adminLog);
+  if(CONFIG.sheetEndpoint){
+    try{fetch(CONFIG.sheetEndpoint,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(entry)})}catch(e){}
+  }
+}
+
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function fmt(start,add){var p=start.split(":"),m=(+p[0])*60+(+p[1])+add;var h=Math.floor(m/60)%24,mm=m%60;return (h<10?"0":"")+h+":"+(mm<10?"0":"")+mm}
+function gcol(d){return d<=25?"var(--safe)":d<=55?"var(--warn)":"var(--alert)"}
+
+function reg(){
+  var known=PART.nom&&PART.email;
+  var h='<div class="brand"><img src="'+LOGO+'" alt="Logo EIGSI Casablanca"><div class="bt"><b>EIGSI Casablanca</b><span>École d’ingénieurs · Sensibilisation cybersécurité</span></div></div><div class="brandline"></div>'+
+  '<h1 style="margin-top:18px">Cellule de crise</h1><p class="lead">Avant de commencer, identifiez-vous. Vos nom, prénom et e-mail sont joints à votre bilan final pour le formateur. Rien n’est envoyé automatiquement : vous téléchargez vous-même votre résultat.</p>'+
+  '<label class="fl" for="fprenom">Prénom</label><input class="fld" id="fprenom" type="text" autocomplete="given-name" value="'+esc(PART.prenom)+'" placeholder="Prénom">'+
+  '<label class="fl" for="fnom">Nom</label><input class="fld" id="fnom" type="text" autocomplete="family-name" value="'+esc(PART.nom)+'" placeholder="Nom">'+
+  '<label class="fl" for="femail">Adresse e-mail</label><input class="fld" id="femail" type="email" autocomplete="email" value="'+esc(PART.email)+'" placeholder="prenom.nom@exemple.fr">'+
+  '<div class="err" id="rerr" hidden></div>'+
+  '<button class="btn" id="rgo">'+(known?"Corriger mon identité et commencer":"Commencer la simulation")+'</button>';
+  app.innerHTML=h;
+  document.getElementById("rgo").onclick=function(){
+    var p=document.getElementById("fprenom").value.trim(),
+        n=document.getElementById("fnom").value.trim(),
+        e=document.getElementById("femail").value.trim();
+    var msg="";
+    if(!p)msg="Veuillez indiquer votre prénom.";
+    else if(!n)msg="Veuillez indiquer votre nom.";
+    else if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e))msg="Veuillez saisir une adresse e-mail valide.";
+    var err=document.getElementById("rerr");
+    if(msg){err.textContent=msg;err.hidden=false;return}
+    PART={nom:n,prenom:p,email:e};
+    home();
+  };
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+
+function home(){
+  st.sc=null;BACK=home;
+  var h='<div class="brand"><img src="'+LOGO+'" alt="Logo EIGSI Casablanca" style="height:44px"><div class="bt"><b>EIGSI Casablanca</b><span>Cellule de crise · atelier cybersécurité</span></div></div>'+
+  '<div class="top" style="margin-top:12px"><span>Participant : <b>'+esc(PART.prenom+" "+PART.nom)+'</b> ('+esc(PART.email)+')</span><button class="btn ghost" style="margin:0;padding:6px 12px;font-size:.85rem" id="editpart">Modifier</button></div>'+
+  '<h1 style="margin-top:12px">Atelier cybersécurité</h1><p class="lead">Un quiz de crise avec 3 scénarios, 4 missions en équipe et un bonus mot de passe. Votre score alimente le classement de votre équipe.</p><div class="stack">';
+  h+='<button class="sc" id="atbtn"><span class="ico">🏁</span><span><b>Atelier EIGSI · 90 minutes</b><span class="d">Quiz de crise (3 scénarios), audit du smartphone, chasse au phishing, escape game, « Ai-je été piraté ? », bilan et bonus mot de passe.</span></span></button>';
+  h+='</div>';
+  h+='<p style="margin-top:28px;text-align:center"><button class="btn ghost" style="font-size:.8rem;padding:8px 14px" id="adm">🔒 Espace admin</button></p>';
+  app.innerHTML=h;
+  document.getElementById("atbtn").onclick=atHome;
+  document.getElementById("editpart").onclick=reg;
+  document.getElementById("adm").onclick=adminPin;
+}
+
+function adminPin(){
+  var h='<div class="brand"><img src="'+LOGO+'" alt="Logo EIGSI Casablanca" style="height:44px"><div class="bt"><b>EIGSI Casablanca</b><span>Espace formateur / admin</span></div></div><div class="brandline"></div>'+
+  '<h1 style="margin-top:18px">Accès réservé</h1><p class="lead">Saisissez le code administrateur pour consulter les bilans enregistrés sur cet appareil'+(CONFIG.sheetEndpoint?" et ouvrir le Google Sheet centralisé (mis à jour en temps réel)":"")+'.</p>'+
+  '<label class="fl" for="pin">Code admin</label><input class="fld" id="pin" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Code administrateur">'+
+  '<div class="err" id="perr" hidden></div><button class="btn" id="pgo">Se connecter</button><button class="btn ghost" id="pback">Retour</button>';
+  app.innerHTML=h;
+  document.getElementById("pback").onclick=home;
+  document.getElementById("pgo").onclick=function(){
+    if(document.getElementById("pin").value.trim()===CONFIG.adminPin)adminDash();
+    else{var e=document.getElementById("perr");e.textContent="Code incorrect.";e.hidden=false}
+  };
+  document.getElementById("pin").addEventListener("keydown",function(e){if(e.key==="Enter")document.getElementById("pgo").click()});
+}
+function adminDash(){
+  var log=adminRead().slice().reverse();
+  var h='<div class="brand"><img src="'+LOGO+'" alt="Logo EIGSI Casablanca" style="height:44px"><div class="bt"><b>EIGSI Casablanca</b><span>Tableau de bord formateur</span></div></div><div class="brandline"></div>'+
+  '<h1 style="margin-top:18px">Bilans des participants</h1>';
+  if(CONFIG.adminSheetUrl)h+='<p class="lead"><a href="'+CONFIG.adminSheetUrl+'" target="_blank" rel="noopener">📊 Ouvrir le Google Sheet centralisé (temps réel)</a></p>';
+  else h+='<p class="lead">Actuellement, ce tableau ne montre que les résultats enregistrés sur cet appareil. Pour recevoir les bilans de tous les appareils en temps réel, renseignez <b>sheetEndpoint</b> dans la configuration du fichier (script Google Apps Script).</p>';
+  h+='<div class="psum"><div><b>'+log.length+'</b><span style="color:var(--muted);font-size:.85rem">Enregistrements</span></div>'+
+  '<div><b>'+Object.keys(loadTeams()).length+'</b><span style="color:var(--muted);font-size:.85rem">Équipes (atelier)</span></div></div>';
+  if(!log.length)h+='<p class="lead" style="margin-top:16px">Aucun bilan enregistré pour le moment sur cet appareil.</p>';
+  else{
+    h+='<div class="stack" style="margin-top:16px">';
+    log.forEach(function(e){
+      var det=Object.keys(e.data||{}).map(function(k){return '<b>'+esc(k)+' :</b> '+esc(e.data[k])}).join(' · ');
+      h+='<div class="rec"><p><b>'+esc(e.prenom?e.prenom+" "+e.nom:"Participant")+'</b> <span style="color:var(--muted);font-size:.85rem">'+esc(e.d)+'</span></p>'+
+      '<p style="margin-top:4px"><b>'+esc(e.ev)+'</b></p>'+(det?'<p style="margin-top:4px;color:var(--muted)">'+det+'</p>':"")+'</div>';
+    });
+    h+='</div>';
+  }
+  h+='<button class="btn" id="refresh">🔄 Actualiser</button><button class="btn ghost" id="clear">Effacer les enregistrements de cet appareil</button><button class="btn ghost" id="pback">Retour au menu</button>';
+  app.innerHTML=h;
+  document.getElementById("refresh").onclick=adminDash;
+  document.getElementById("pback").onclick=home;
+  document.getElementById("clear").onclick=function(){
+    adminStore([]);adminLog=[];adminDash();
+  };
+}
+
+function start(i){st={sc:i,i:0,dmg:0,log:[],time:0,done:false,pick:null,order:[]};step()}
+
+function head(){
+  var s=S[st.sc];
+  return '<div class="top"><button class="btn ghost" style="margin:0" id="menu">Menu</button><span>Étape '+(st.i+1)+' sur '+s.steps.length+'</span></div>'+
+  '<div class="clock" aria-label="Heure">'+fmt(s.start,st.time)+'</div>'+
+  '<div class="gauge" role="progressbar" aria-label="Dégâts" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+st.dmg+'"><i style="width:'+st.dmg+'%;background:'+gcol(st.dmg)+'"></i></div>'+
+  '<div class="gl"><span>Sous contrôle</span><span>Dégâts : '+st.dmg+' %</span></div>';
+}
+
+function step(){
+  var s=S[st.sc],q=s.steps[st.i];
+  st.pick=null;
+  st.order=shuffle(q.o.map(function(_,k){return k}));
+  var h=head()+'<div class="sit">'+q.t+'</div><div class="stack" id="opts">';
+  st.order.forEach(function(k){h+='<button class="opt" data-k="'+k+'">'+q.o[k].l+'</button>'});
+  h+='</div><div id="fb"></div>';
+  app.innerHTML=h;
+  bind();
+  app.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){choose(+b.dataset.k)}});
+  window.scrollTo(0,0);
+}
+
+function bind(){var m=document.getElementById("menu");if(m){m.onclick=BACK;if(BACK!==home)m.textContent="Retour"}}
+
+function choose(k){
+  if(st.pick!==null)return;
+  var s=S[st.sc],q=s.steps[st.i],o=q.o[k];
+  st.pick=k;st.dmg=Math.min(100,st.dmg+o.d);st.time+=8+Math.floor(o.d/2);
+  st.log.push({q:q.t,c:o,best:q.o.filter(function(x){return x.d===0})[0]});
+  app.querySelectorAll(".opt").forEach(function(b){
+    var x=q.o[+b.dataset.k];b.disabled=true;
+    if(x.d===0)b.classList.add("good");
+    else if(+b.dataset.k===k)b.classList.add(x.d>=15?"bad":"mid");
+  });
+  var verdict=o.d===0?'<span class="ok tag">Bon réflexe.</span>':o.d>=15?'<span class="ko tag">Mauvaise décision.</span>':'<span class="tag" style="color:var(--warn)">Pas idéal.</span>';
+  var last=st.i===s.steps.length-1;
+  document.getElementById("fb").innerHTML='<div class="fb"><strong>'+verdict+'</strong>'+o.f+(o.d>0?'<p style="margin-top:8px;color:var(--muted)">Meilleur choix : '+st.log[st.log.length-1].best.l+'</p>':'')+'</div><button class="btn" id="next">'+(last?'Voir le bilan':'Étape suivante')+'</button>';
+  var g=app.querySelector(".gauge i");g.style.width=st.dmg+"%";g.style.background=gcol(st.dmg);
+  app.querySelector(".gl span:last-child").textContent="Dégâts : "+st.dmg+" %";
+  document.getElementById("next").onclick=function(){if(last){end()}else{st.i++;step()}};
+  document.getElementById("next").scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+
+function stepPts(d){return d===0?10:(d<15?5:0)}
+function stepLabel(d){return d===0?"Bon réflexe":(d<15?"Pas idéal":"Mauvaise décision")}
+function stepColor(d){return d===0?"var(--safe)":(d<15?"var(--warn)":"var(--alert)")}
+function globalLevel(pct){return pct>=85?["Expert",1]:pct>=65?["Confirmé",1]:pct>=40?["À renforcer",0]:["Débutant",0]}
+
+function end(){
+  var s=S[st.sc];
+  var maxPts=s.steps.length*10;
+  var tot=0,good=0,mid=0,bad=0;
+  st.log.forEach(function(r){tot+=stepPts(r.c.d);if(r.c.d===0)good++;else if(r.c.d<15)mid++;else bad++});
+  var pct=Math.round(tot/maxPts*100);
+  var lv=globalLevel(pct);
+  report("Simulateur : "+s.title,{Score:pct+" %",Niveau:lv[0],Détails:detailLine(s)});
+  if(TEAM&&BACK===atQuiz)atQuizSave(st.sc,pct);
+  var pedagogie=pct>=85?"Vos réflexes ont limité l’attaque à chaque étape. Vous pourriez former vos collègues.":lv[0]==="Confirmé"?"De nombreuses bonnes décisions, mais quelques hésitations ont laissé du temps aux pirates. Relisez les points à revoir ci-dessous.":lv[0]==="À renforcer"?"Plusieurs décisions ont aggravé la situation. Reprenez la grille pas à pas : chaque conseil correspond à un réflexe attendu en situation réelle.":"L’attaque a pris de l’ampleur. Ce n’est pas une sanction : c’est précisément l’objectif de l’exercice. Relisez chaque étape et rejouez le scénario.";
+  var h='<div class="top"><button class="btn ghost" style="margin:0" id="menu">Menu</button><span>'+s.title+'</span></div>'+
+  '<div class="verdict" style="color:'+gcol(pct<30?10:pct<60?40:80)+'">'+lv[0]+'</div><p class="lead">'+pedagogie+'</p>'+
+  '<div class="psum">'+
+  '<div><b>'+pct+' %</b><span style="color:var(--muted);font-size:.85rem">Score global</span></div>'+
+  '<div><b>'+tot+'/'+maxPts+'</b><span style="color:var(--muted);font-size:.85rem">Points obtenus</span></div>'+
+  '<div><b style="color:var(--safe)">'+good+'</b><span style="color:var(--muted);font-size:.85rem">Bons réflexes</span></div>'+
+  '<div><b style="color:var(--warn)">'+mid+'</b><span style="color:var(--muted);font-size:.85rem">Pas idéals</span></div>'+
+  '<div><b style="color:var(--alert)">'+bad+'</b><span style="color:var(--muted);font-size:.85rem">Erreurs</span></div>'+
+  '</div>'+
+  '<h2 style="margin-top:28px">Grille d’évaluation détaillée</h2>'+
+  '<p class="lead">Barème : 10 points par étape. 10 pour un bon réflexe, 5 pour une décision pas idéale, 0 pour une mauvaise décision. À chaque étape figure le réflexe attendu, à retenir pour la vie réelle.</p>'+
+  '<div class="stack" id="grid">';
+  st.log.forEach(function(r,n){
+    var p=stepPts(r.c.d),lab=stepLabel(r.c.d),col=stepColor(r.c.d);
+    h+='<div class="rec"><p><b>Étape '+(n+1)+' · '+p+'/10 points</b> <span class="badge" style="color:'+col+';border:1px solid '+col+'">'+lab+'</span></p>'+
+    '<p style="color:var(--muted);margin-top:4px">'+r.c.l+'</p>'+
+    '<p style="margin-top:8px"><b class="'+(r.c.d===0?'ok':'ko')+'">Réflexe attendu :</b> '+r.best.l+'</p></div>';
+  });
+  h+='</div><h2 style="margin-top:28px">Points à retenir (fiche réflexes)</h2><ul class="tips">';
+  s.tips.forEach(function(t){h+='<li>'+t+'</li>'});
+  h+='</ul>'+
+  '<h2 style="margin-top:28px">Votre feuille de résultats</h2>'+
+  '<p class="lead">Téléchargez le fichier CSV ci-dessous (il contient votre identité, votre score et la grille détaillée) et transmettez-le au formateur. Vous pouvez aussi copier le résumé dans le presse-papiers.</p>'+
+  '<button class="btn" id="dl">⬇ Télécharger mes résultats (CSV)</button>'+
+  '<button class="btn ghost" id="copy">Copier le résumé</button>'+
+  '<div class="err" id="copok" hidden></div>'+
+  '<button class="btn" id="again">Rejouer ce scénario</button><button class="btn ghost" id="other">'+(BACK===atQuiz?"Retour au quiz":"Autre scénario")+'</button>'+(TEAM&&BACK===atQuiz?'<div class="fb"><strong><span class="ok tag">Quiz enregistré : '+Math.round(pct/10)+' / 10 pts pour l’équipe '+esc(TEAM)+' (meilleur score conservé).</span></strong></div>':"");
+  app.innerHTML=h;
+  bind();
+  document.getElementById("again").onclick=function(){start(st.sc)};
+  document.getElementById("other").onclick=BACK;
+  document.getElementById("dl").onclick=function(){downloadCSV(s,pct,lv[0])};
+  document.getElementById("copy").onclick=function(){copySummary(s,pct,lv[0])};
+  window.scrollTo(0,0);
+}
+function csvEsc(v){v=String(v);return (v.indexOf(";")>-1||v.indexOf('"')>-1||v.indexOf("\n")>-1)?'"'+v.replace(/"/g,'""')+'"':v}
+function detailLine(s){
+  return st.log.map(function(r,n){return "E"+(n+1)+"="+stepPts(r.c.d)+"/10 ("+stepLabel(r.c.d)+")"}).join("; ");
+}
+function downloadCSV(s,pct,lv){
+  var now=new Date();
+  var pad=function(x){return (x<10?"0":"")+x};
+  var date=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate())+" "+pad(now.getHours())+":"+pad(now.getMinutes());
+  var rows=[
+    ["Nom","Prénom","E-mail","Établissement","Date","Scénario","Score (%)","Niveau","Détails par étape","Conseils à retenir"],
+    [PART.nom,PART.prenom,PART.email,"EIGSI Casablanca",date,s.title,pct+" %",lv,detailLine(s),s.tips.join(" | ")]
+  ];
+  var csv="\uFEFF"+rows.map(function(r){return r.map(csvEsc).join(";")}).join("\r\n");
+  var blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="resultats_cyber_"+date.replace(/[-: ]/g,"")+"_"+(PART.prenom+"_"+PART.nom).toLowerCase().replace(/[^a-z0-9_]+/g,"-")+".csv";
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+}
+function copySummary(s,pct,lv){
+  var txt="Cellule de crise – Résultats\nNom : "+PART.nom+"\nPrénom : "+PART.prenom+"\nE-mail : "+PART.email+
+  "\nScénario : "+s.title+"\nScore : "+pct+" % ("+lv+")\n"+detailLine(s)+"\nConseils : "+s.tips.join(" | ");
+  var ok=function(){var e=document.getElementById("copok");e.textContent="Résumé copié ! Collez-le dans un e-mail ou un document.";e.hidden=false};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok).catch(function(){fallbackCopy(txt,ok)})}
+  else fallbackCopy(txt,ok);
+}
+function fallbackCopy(txt,ok){
+  var t=document.createElement("textarea");t.value=txt;t.style.position="fixed";t.style.opacity="0";
+  document.body.appendChild(t);t.select();
+  try{document.execCommand("copy");ok()}catch(e){}
+  t.remove();
+}
+
+var COMMON=["password","motdepasse","azerty","qwerty","123456","admin","bonjour","soleil","doudou","football","marseille","iloveyou","letmein","welcome","monkey","dragon","chocolat","jetaime","loulou","abc123","princesse","superman","pokemon","minecraft"];
+function norm(s){return s.toLowerCase().replace(/@/g,"a").replace(/0/g,"o").replace(/1/g,"i").replace(/3/g,"e").replace(/\$/g,"s").replace(/5/g,"s").replace(/7/g,"t").replace(/4/g,"a")}
+function analyse(p){
+  var n=p.length,bits=0,tips=[],low=p.toLowerCase(),nm=norm(p);
+  if(!n)return null;
+  var runs=p.replace(/([a-zà-ÿ])([A-ZÀ-Ý])/g,"$1 $2").match(/[A-Za-zÀ-ÿ]+|[0-9]+|[^A-Za-zÀ-ÿ0-9\s]+|\s+/g)||[];
+  runs.forEach(function(r){
+    if(/^[A-Za-zÀ-ÿ]+$/.test(r))bits+=r.length>=4?r.length*2.4:r.length*4.7;
+    else if(/^[0-9]+$/.test(r))bits+=/^(19|20)\d\d$/.test(r)?7:r.length*3.3;
+    else if(/^\s+$/.test(r))bits+=r.length;
+    else bits+=r.length*5;
+  });
+  var w=null;
+  COMMON.forEach(function(c){if(!w&&(low.indexOf(c)>-1||nm.indexOf(c)>-1))w=c});
+  if(w){bits=Math.min(bits,16+Math.max(0,n-w.length)*3.3);tips.push("Il contient un mot ou une suite très courants. Remplacer a par @ ou o par 0 ne trompe pas les pirates.")}
+  if(/(0123|1234|2345|3456|4567|5678|6789|abcd|qwer|azer|wxcv|zxcv)/i.test(p)){bits=Math.max(8,bits-10);tips.push("Évitez les suites de touches ou de chiffres (123, azerty).")}
+  if(/(.)\1{2,}/.test(p)){bits=Math.max(8,bits-6);tips.push("Évitez les répétitions (aaa, 111).")}
+  if(/(19|20)\d\d/.test(p))tips.push("Évitez une année de naissance ou une date : elle se devine.")
+  if(n<12)tips.push("Allongez-le : visez au moins 14 caractères ou une phrase de 4 mots ou plus.");
+  return {bits:bits,tips:tips};
+}
+function level(b){return b<28?["Très faible","var(--alert)",12]:b<40?["Faible","var(--alert)",30]:b<55?["Moyen","var(--warn)",55]:b<70?["Fort","var(--safe)",80]:["Très fort","var(--safe)",100]}
+function dur(s){
+  if(s<1)return "moins d’une seconde";
+  if(s<60)return Math.round(s)+" secondes";
+  var m=s/60;if(m<60)return Math.round(m)+" minutes";
+  var h=m/60;if(h<24)return Math.round(h)+" heures";
+  var d=h/24;if(d<30)return Math.round(d)+" jours";
+  if(d<365)return Math.round(d/30)+" mois";
+  var y=d/365;if(y<100)return Math.round(y)+" ans";
+  if(y<1000)return "plusieurs siècles";
+  if(y<1e6)return "des milliers d’années";
+  return "des millions d’années";
+}
+function classic(p){return p.length>=8&&/[A-Z]/.test(p)&&/[a-z]/.test(p)&&/[0-9]/.test(p)&&/[^A-Za-z0-9]/.test(p)}
+
+function pwScreen(){
+  st.sc=null;
+  var ex=["Julien2005","Azerty123!","P@ssw0rd","MonChatMange3CroquettesA7h!"];
+  var h='<div class="top"><button class="btn ghost" style="margin:0" id="menu">Menu</button><span>Testeur de mots de passe</span></div>'+
+  '<h2 style="margin-top:20px">Quelle est la solidité de ce mot de passe ?</h2>'+
+  '<p class="lead">Le calcul se fait sur votre appareil : rien n’est envoyé. Testez uniquement des mots de passe fictifs, jamais ceux que vous utilisez.</p>'+
+  '<input id="pw" class="pwin" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Tapez un mot de passe fictif" aria-label="Mot de passe fictif à tester">'+
+  '<div class="chips"><button class="chip" id="tg">Masquer</button>';
+  ex.forEach(function(e){h+='<button class="chip" data-v="'+e+'">'+e+'</button>'});
+  h+='</div><div id="pwr" style="margin-top:20px"></div>'+
+  '<div class="fb"><strong>Défi d’équipe</strong>Partez de « Julien2005 » et atteignez « Fort » en gardant un mot de passe facile à retenir. Quelle équipe y arrive avec le moins de caractères ?</div>';
+  app.innerHTML=h;
+  bind();
+  var inp=document.getElementById("pw");
+  inp.oninput=pwUpdate;
+  document.getElementById("tg").onclick=function(){var hid=inp.type==="text";inp.type=hid?"password":"text";this.textContent=hid?"Afficher":"Masquer"};
+  app.querySelectorAll("[data-v]").forEach(function(b){b.onclick=function(){inp.value=b.dataset.v;pwUpdate()}});
+  window.scrollTo(0,0);
+}
+
+function pwUpdate(){
+  var p=document.getElementById("pw").value,o=document.getElementById("pwr"),a=analyse(p);
+  if(!a){o.innerHTML="";return}
+  var l=level(a.bits),secs=Math.pow(2,a.bits)/2/1e10,ok=classic(p);
+  var note=ok&&a.bits<40?" : pourtant ce mot de passe est "+l[0].toLowerCase()+". Les règles de composition ne suffisent pas.":(!ok&&a.bits>=55?" : pourtant il est "+l[0].toLowerCase()+". Une phrase de passe longue est souvent refusée à tort.":"");
+  var h='<div class="verdict" style="color:'+l[1]+'">'+l[0]+'</div>'+
+  '<div class="gauge"><i style="width:'+l[2]+'%;background:'+l[1]+'"></i></div>'+
+  '<div class="gl"><span>'+p.length+' caractères</span><span>≈ '+Math.round(a.bits)+' bits</span></div>'+
+  '<div class="rec" style="margin-top:14px"><p><b>Temps pour le deviner</b></p><p>'+dur(secs)+', avec un attaquant équipé (10 milliards d’essais par seconde, hors ligne).</p></div>'+
+  '<div class="rec" style="margin-top:10px"><p><b>Règle classique (8 caractères, majuscule, chiffre, symbole)</b></p><p>'+(ok?"Accepté":"Refusé")+note+'</p></div>';
+  if(a.tips.length){h+='<ul class="tips">';a.tips.forEach(function(t){h+='<li>'+t+'</li>'});h+='</ul>'}
+  else h+='<p class="lead">Bon réflexe : un mot de passe unique par compte, plus la double authentification.</p>';
+  h+='<p class="lead" style="font-size:.85rem">Estimation simplifiée à but pédagogique : elle ne remplace pas un audit réel.</p>';
+  if(a.bits>=55&&TEAM)h+='<button class="btn" id="pwval">Valider le défi (+10 pts pour l’équipe)</button><div id="pwfb"></div>';
+  o.innerHTML=h;
+  var pv=document.getElementById("pwval");
+  if(pv)pv.onclick=function(){atSave("pw",10);document.getElementById("pwfb").innerHTML=atSavedMsg(10);pv.disabled=true};
+}
+
+/* ===== Atelier EIGSI 90 minutes ===== */
+var TEAM=sessionStorageTry("eigsi_team");
+function sessionStorageTry(k){try{return sessionStorage.getItem(k)||""}catch(e){return ""}}
+function sessionStorageSet(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
+function loadTeams(){try{return JSON.parse(localStorage.getItem("eigsi_teams")||"{}")}catch(e){return {}}}
+function saveTeams(t){try{localStorage.setItem("eigsi_teams",JSON.stringify(t))}catch(e){}}
+function teamRec(name){var t=loadTeams();if(!t[name])t[name]={m1:0,m2:0,m3:0,m4:0,bonus:0,quiz:0,quizSc:{},pw:0,actions:[]};return t}
+function atTotal(r){return (r.m1+r.m2+r.m3+r.m4+r.bonus+(r.quiz||0)+(r.pw||0))}
+var AT_M1=[["Écran verrouillé par code, empreinte ou visage, avec un délai de verrouillage court (30 s à 1 min)",10],
+["Système et applications à jour (dernières mises à jour installées)",10],
+["Double authentification activée sur au moins la messagerie principale",10],
+["Permissions des applications vérifiées : localisation, micro, caméra et contacts limités au strict nécessaire",10],
+["Localisation désactivée pour les applications qui n’en ont pas besoin",10],
+["Connexion automatique au Wi-Fi et au Bluetooth désactivée (ou Wi-Fi/Bluetooth coupés par défaut)",10]];
+var AT_M2=[
+{s:"SMS : « Colis en attente. Réglez 1,99 € de frais de douane sous 24 h : http://colis-livraison-infos.fr/paiement »",trap:true,ci:0,i:["Le nom de domaine de l’URL, inconnu et récemment créé","Le montant de 1,99 €","L’heure d’envoi du SMS","La couleur de l’icône"]},
+{s:"E-mail : « Bonjour, voici votre facture du mois en pièce jointe » signé « Service facturation », envoyé par facturation@edf-service.xyz",trap:true,ci:1,i:["La signature en bas du message","L’adresse de l’expéditeur : edf-service.xyz au lieu du domaine officiel","Le mot « Bonjour »","La pièce jointe manquante"]},
+{s:"SMS : « ⚠ URGENT : votre compte bancaire sera définitivement bloqué dans 2 h. Appelez immédiatement le 08 99 XX XX XX »",trap:true,ci:2,i:["Les majuscules du mot URGENT","L’émoji d’avertissement","Le numéro premium 08 99 et l’urgence artificielle qui presse d’appeler","L’absence de signature"]},
+{s:"E-mail interne : « Réunion d’équipe jeudi 14 h en salle B12 », envoyé par votre responsable depuis l’adresse officielle de l’école, sans lien à cliquer",trap:false,ci:-1,i:["Il n’y a rien à vérifier : tout est suspect","Le message est légitime : expéditeur officiel connu, pas de lien, pas d’urgence","Il faut répondre à l’expéditeur pour vérifier","Le jeudi est un jour suspect"]},
+{s:"SMS : « Salut, c’est maman ! J’ai un nouveau numéro, enregistre-le. Je t’envoie un message important dans la journée. »",trap:true,ci:0,i:["Le changement de numéro inexpliqué, technique classique d’usurpation d’identité","Le mot « Salut »","L’absence d’émoji","La longueur du message"]},
+{s:"E-mail de la bibliothèque : « Le document que vous avez emprunté est à rendre vendredi. Connectez-vous sur portail.mon-ecole-edu.fr (domaine officiel de votre établissement, vérifié en cours) »",trap:false,ci:-1,i:["Le domaine correspond bien au portail officiel de l’établissement, sans urgence ni paiement demandé","Le rappel de date","La signature de la bibliothèque","Le mot « document »"]}];
+var AT_M3=[
+{t:"Énigme 1 · Message codé (code César, décalage de +3) : « FHOHOXOH GH FULVH ». Quel est le message en clair ?",kw:["cellule","crise"],hint:"Reculez chaque lettre de 3 rangs dans l’alphabet : F devient C.",sol:"Cellule de crise"},
+{t:"Énigme 2 · Dans la salle est caché le nom d’un réseau Wi-Fi : « Free_Wifi_Gare ». Pourquoi ne faut-il jamais s’y connecter ?",kw:["intercept","captur","faux","espion","attaque","pirate","homme du milieu"],hint:"Qui a réellement installé ce réseau, et que voit-il de vos échanges ?",sol:"Un pirate peut créer un faux hotspot et intercepter tout ce que vous envoyez (mots de passe, messages)."},
+{t:"Énigme 3 · Un QR code a été collé par quelqu’un sur un afficheur du parking, par-dessus l’affiche officielle. Quel est le risque ?",kw:["remplac","coll","faux","malveillant","redirig","piège","frauduleux","arnaque"],hint:"Le vrai QR code a-t-il disparu, et où mène le nouveau ?",sol:"Le QR officiel a été recouvert par un QR malveillant qui peut mener à un faux site de paiement ou installer un logiciel malveillant."},
+{t:"Énigme 4 · Une photo trouvée dans la salle contient des métadonnées (EXIF). Quelle information sensible peut-on y retrouver ?",kw:["gps","position","localisation","lieu","coordonn","date"],hint:"Pensez à ce que le téléphone enregistre automatiquement au moment de la photo.",sol:"Les coordonnées GPS du lieu de la prise de vue (et la date, l’appareil), donc une position précise."}];
+var AT_ACT=[
+"Activer la double authentification sur ma messagerie principale",
+"Changer les mots de passe retrouvés sur haveibeenpwned.com et tous les mots de passe utilisés sur plusieurs comptes",
+"Installer un gestionnaire de mots de passe",
+"Faire les mises à jour en attente de mon téléphone et de mon ordinateur",
+"Verrouiller mon écran avec un code ou la biométrie, délai court",
+"Réviser les permissions de mes applications (localisation, micro, caméra, contacts)",
+"Désactiver la connexion Wi-Fi et Bluetooth automatiques",
+"Activer les sauvegardes automatiques de mon téléphone"];
+
+function atHome(){
+  var rec=TEAM?teamRec(TEAM)[TEAM]:null;
+  var h='<div class="brand"><img src="'+LOGO+'" alt="Logo EIGSI Casablanca" style="height:44px"><div class="bt"><b>EIGSI Casablanca</b><span>Atelier cybersécurité · 90 minutes</span></div></div><div class="brandline"></div>';
+  if(!TEAM){
+    h+='<h1 style="margin-top:18px">Bienvenue dans l’atelier</h1><p class="lead">Formez une équipe, choisissez son nom, puis enchaînez le quiz de crise, les 4 missions et le bonus. Le formateur peut suivre le score de chaque équipe sur cet appareil.</p>'+
+    '<label class="fl" for="atteam">Nom de l’équipe</label><input class="fld" id="atteam" placeholder="Ex. : Les Pare-feu" value="">'+
+    '<div class="err" id="aterr" hidden></div><button class="btn" id="atgo">Commencer</button>'+
+    (Object.keys(loadTeams()).length?'<h2 style="margin-top:24px">Équipes déjà enregistrées sur cet appareil</h2><div class="stack">'+Object.keys(loadTeams()).map(function(n){return '<div class="rec"><p><b>'+esc(n)+'</b> · '+atTotal(loadTeams()[n])+' pts</p></div>'}).join("")+'</div>':"");
+    app.innerHTML=h;
+    document.getElementById("atgo").onclick=function(){
+      var n=document.getElementById("atteam").value.trim();
+      if(!n){var e=document.getElementById("aterr");e.textContent="Choisissez un nom d’équipe.";e.hidden=false;return}
+      TEAM=n;sessionStorageSet("eigsi_team",n);teamRec(n);saveTeams(loadTeams());atHome();
+    };
+    return;
+  }
+  var M=[["Quiz · Accroche en 3 scénarios","0-10 min · Trois attaques à gérer en équipe : hameçonnage, rançongiciel, faux Wi-Fi. Jusqu’à 10 points par scénario.",30,rec?(rec.quiz||0):0,"atQuiz"],
+["Mission 1 · Audit de mon smartphone","10-25 min · Checklist en solo. Chaque bonne pratique validée rapporte 10 points à l’équipe. Rien n’est partagé, seul le score compte.",AT_M1.length*10,rec?rec.m1:0,"atM1"],
+  ["Mission 2 · Chasse au phishing","25-45 min · 6 faux SMS, e-mails ou QR codes. Classez chaque message : légitime ou piège (10 pts), puis trouvez l’indice clé (5 pts de bonus).",AT_M2.length*15,rec?rec.m2:0,"atM2"],
+  ["Mission 3 · Mini escape game","45-65 min · 4 énigmes cachées dans la salle (QR codes). Résolvez chaque énigme : 25 pts. Bonus de 10 pts si vous terminez en premier.",AT_M3.length*25+10,rec?rec.m3+rec.bonus:0,"atM3"],
+  ["Mission 4 · Ai-je été piraté ?","65-80 min · Vérifiez votre adresse e-mail sur haveibeenpwned.com, seul et sans la divulguer (20 pts), puis débat collectif.",20,rec?rec.m4:0,"atM4"]];
+  h+='<h1 style="margin-top:18px">Équipe '+esc(TEAM)+'</h1><div class="psum"><div><b>'+(rec?atTotal(rec):0)+' pts</b><span style="color:var(--muted);font-size:.85rem">Score actuel</span></div><div><b>5</b><span style="color:var(--muted);font-size:.85rem">étapes + bonus</span></div><div><b>90</b><span style="color:var(--muted);font-size:.85rem">minutes</span></div></div><div class="stack">';
+  M.forEach(function(m){
+    h+='<button class="sc" onclick="void(0)" id="'+m[4]+'"><span class="ico">🎯</span><span><b>'+m[0]+'</b><span class="d">'+m[1]+'</span><span class="d"><b>'+m[3]+'/'+m[2]+' pts</b></span></span></button>';
+  });
+  h+='<button class="sc" id="atbilan"><span class="ico">🏆</span><span><b>Bilan · 80-90 min</b><span class="d">Classement final, puis chaque étudiant choisit 3 actions à faire dans la semaine.</span></span></button>';
+  h+='<button class="sc" id="atbonus"><span class="ico">🔑</span><span><b>Bonus · Testeur de mots de passe</b><span class="d">Défi : atteindre « Fort » à partir d’un mot de passe fictif faible. +10 points.</span><span class="d"><b>'+(rec?(rec.pw||0):0)+'/10 pts</b></span></span></button></div><button class="btn ghost" id="atmenu">Retour au menu principal</button>';
+  app.innerHTML=h;
+  M.forEach(function(m){document.getElementById(m[4]).onclick=window[m[4]]});
+  document.getElementById("atbilan").onclick=atBilan;
+  document.getElementById("atbonus").onclick=atBonus;
+  document.getElementById("atmenu").onclick=home;
+}
+function atQuizSave(i,pct){
+  var t=teamRec(TEAM),r=t[TEAM];r.quizSc=r.quizSc||{};
+  r.quizSc[i]=Math.max(r.quizSc[i]||0,pct);
+  var sum=0;for(var k in r.quizSc)sum+=Math.round(r.quizSc[k]/10);
+  r.quiz=sum;saveTeams(t);
+}
+function atQuiz(){
+  st.sc=null;BACK=atHome;
+  var rec=teamRec(TEAM)[TEAM],qs=rec.quizSc||{};
+  var h='<div class="top"><button class="btn ghost" style="margin:0" id="atback">Atelier</button><span>Quiz · 0-10 min</span></div>'+
+  '<h2 style="margin-top:16px">Quiz de crise : 3 scénarios</h2><p class="lead">Chaque scénario est une attaque à gérer en 4 décisions. Il rapporte jusqu’à 10 points à l’équipe, selon votre score. Vous pouvez rejouer : le meilleur score est conservé.</p><div class="stack">';
+  S.forEach(function(sc,i){var p=qs[i];h+='<button class="sc" data-i="'+i+'"><span class="ico">'+sc.ico+'</span><span><b>'+sc.title+'</b><span class="d">'+sc.desc+'</span><span class="d"><b>'+(p===undefined?"Non joué":Math.round(p/10)+"/10 pts")+'</b></span></span></button>'});
+  h+='</div><div class="rec" style="margin-top:16px"><p><b>Total quiz : '+(rec.quiz||0)+' / 30 pts</b></p></div>';
+  app.innerHTML=h;
+  document.getElementById("atback").onclick=atHome;
+  app.querySelectorAll(".sc").forEach(function(b){b.onclick=function(){BACK=atQuiz;start(+b.dataset.i)}});
+  window.scrollTo(0,0);
+}
+function atBonus(){BACK=atHome;pwScreen()}
+function atSavedMsg(pts){return '<div class="fb"><strong><span class="ok tag">Score enregistré : '+pts+' points pour l’équipe '+esc(TEAM)+'.</span></strong></div>'}
+function atSave(key,pts){var t=teamRec(TEAM);t[TEAM][key]=pts;saveTeams(t);
+  var labels={m1:"Mission 1 · Audit smartphone",m2:"Mission 2 · Chasse au phishing",m3:"Mission 3 · Escape game",m4:"Mission 4 · Ai-je été piraté ?",bonus:"Bonus première équipe",pw:"Bonus · Testeur de mots de passe"};
+  report("Atelier · Équipe "+TEAM+" : "+(labels[key]||key),{Points:pts})}
+
+function atM1(){
+  var h='<div class="top"><button class="btn ghost" style="margin:0" id="atback">Atelier</button><span>Mission 1 · Audit smartphone</span></div>'+
+  '<h2 style="margin-top:16px">Cochez uniquement ce que vous avez réellement vérifié</h2>'+
+  '<p class="lead">Chaque bonne pratique validée rapporte 10 points à l’équipe. Aucune donnée n’est collectée ni partagée : seul le score est enregistré.</p><div class="stack" id="ck">';
+  AT_M1.forEach(function(it,n){h+='<label class="sc" style="cursor:pointer"><input type="checkbox" data-n="'+n+'" style="width:20px;height:20px;flex:none;margin-top:2px"><span><b>'+it[0]+'</b></span></label>'});
+  h+='</div><div class="err" id="aterr" hidden></div><button class="btn" id="atval">Valider ma checklist</button>';
+  app.innerHTML=h;
+  document.getElementById("atback").onclick=atHome;
+  document.getElementById("atval").onclick=function(){
+    var pts=0;
+    app.querySelectorAll("#ck input").forEach(function(c){if(c.checked)pts+=AT_M1[+c.dataset.n][1]});
+    atSave("m1",pts);
+    document.getElementById("aterr").hidden=true;
+    document.getElementById("atval").insertAdjacentHTML("afterend",atSavedMsg(pts)+'<button class="btn" id="nx">Mission suivante</button>');
+    document.getElementById("nx").onclick=atM2;
+  };
+}
+function atM2(){
+  var i=0,pts=0,indicePts=0;
+  function screen(){
+    var m=AT_M2[i];
+    var h='<div class="top"><button class="btn ghost" style="margin:0" id="atback">Atelier</button><span>Message '+(i+1)+' / '+AT_M2.length+' · '+pts+' pts</span></div>'+
+    '<div class="sit" style="margin-top:16px">'+esc(m.s)+'</div><p class="lead" style="margin-top:12px">Ce message est-il légitime ou un piège ?</p><div class="stack"><button class="opt" id="okb">✅ Légitime</button><button class="opt" id="trb">🎣 Piège (hameçonnage)</button></div><div id="fbx"></div>';
+    app.innerHTML=h;
+    document.getElementById("atback").onclick=atHome;
+    function choose(saidTrap){
+      var good=saidTrap===m.trap;
+      if(good)pts+=10;
+      var fb='<div class="fb"><strong>'+(good?'<span class="ok tag">Bon classement : +10 pts.</span>':'<span class="ko tag">Raté : c’était '+(m.trap?"un piège":"un message légitime")+'.</span>')+'</strong>'+(m.trap?'<p>Indice attendu : '+m.i[m.ci]+'</p>':'<p>Explicitez toujours pourquoi un message est fiable : expéditeur officiel, ton normal, pas d’urgence, lien attendu.</p>')+'</div>';
+      if(good&&m.trap){
+        fb+='<p class="lead" style="margin-top:12px"><b>Bonus (5 pts) :</b> quel est l’indice clé de cette arnaque ?</p><div class="stack" id="ii">';
+        m.i.forEach(function(x,n){fb+='<button class="opt" data-n="'+n+'">'+x+'</button>'});
+        fb+='</div>';
+      }
+      fb+='<button class="btn" id="nx" style="display:none">'+(i===AT_M2.length-1?"Voir le score de la mission":"Message suivant")+'</button>';
+      document.getElementById("fbx").innerHTML=fb;
+      var bonusAsked=false;
+      document.querySelectorAll("#ii .opt").forEach(function(b){b.onclick=function(){
+        if(bonusAsked)return;bonusAsked=true;
+        var n=+b.dataset.n,ok=n===m.ci;if(ok)pts+=5,indicePts+=5;
+        document.querySelectorAll("#ii .opt").forEach(function(y){y.disabled=true;if(+y.dataset.n===m.ci)y.classList.add("good")});
+        b.classList.add(ok?"good":"bad");
+        showNext();
+      }});
+      function showNext(){var n=document.getElementById("nx");n.style.display="inline-block";n.onclick=function(){i++;i<AT_M2.length?screen():done()}}
+      document.getElementById("okb").disabled=true;document.getElementById("trb").disabled=true;
+      document.getElementById("okb").classList.add(m.trap?"bad":"good");document.getElementById("trb").classList.add(m.trap?"good":"bad");
+      if(!(good&&m.trap))showNext();
+    }
+    document.getElementById("okb").onclick=function(){choose(false)};
+    document.getElementById("trb").onclick=function(){choose(true)};
+  }
+  function done(){
+    atSave("m2",pts);
+    var h='<div class="top"><button class="btn ghost" style="margin:0" id="atback">Atelier</button><span>Mission 2 terminée</span></div><div class="verdict" style="color:var(--eigsi-blue)">'+pts+' / '+AT_M2.length*15+' points</div>'+
+    '<p class="lead">Dont '+indicePts+' points de bonus sur les indices d’arnaque expliqués.</p>'+
+    '<div class="rec" style="margin-top:16px"><p><b>À retenir</b></p><p>Un message devient suspect dès qu’il combine : expéditeur à vérifier, urgence artificielle, faute ou tournure étrange, lien ou pièce jointe inattendue, demande de paiement ou d’information personnelle.</p></div>'+atSavedMsg(pts)+'<button class="btn" id="nx">Mission suivante</button>';
+    app.innerHTML=h;
+    document.getElementById("atback").onclick=atHome;
+    document.getElementById("nx").onclick=atM3;
+  }
+  screen();
+}
+function atM3(){
+  var i=0,pts=0,first=false;
+  function screen(){
+    var m=AT_M3[i];
+    var h='<div class="top"><button class="btn ghost" style="margin:0" id="atback">Atelier</button><span>Énigme '+(i+1)+' / '+AT_M3.length+' · '+pts+' pts</span></div>'+
+    '<div class="sit" style="margin-top:16px">'+m.t+'</div>'+
+    '<label class="fl" for="ans">Votre réponse d’équipe</label><input class="fld" id="ans" placeholder="Écrivez votre réponse ici...">'+
+    '<button class="btn ghost" id="hint" style="margin-top:10px">Indice (sans perte de points)</button><p class="lead" id="hintx" hidden></p>'+
+    '<div class="err" id="aterr" hidden></div><button class="btn" id="chk">Valider</button><div id="fbx"></div>';
+    app.innerHTML=h;
+    document.getElementById("atback").onclick=atHome;
+    document.getElementById("hint").onclick=function(){document.getElementById("hintx").textContent=m.hint;document.getElementById("hintx").hidden=false};
+    document.getElementById("chk").onclick=function(){
+      var v=document.getElementById("ans").value.toLowerCase(),ok=m.kw.some(function(k){return v.indexOf(k)>-1});
+      if(ok)pts+=25;
+      var fb='<div class="fb"><strong>'+(ok?'<span class="ok tag">Énigme résolue : +25 pts.</span>':'<span class="ko tag">Pas tout à fait.</span>')+'</strong><p>Solution : '+m.sol+'</p></div><button class="btn" id="nx">'+(i===AT_M3.length-1?"Terminer l’escape game":"Énigme suivante")+'</button>';
+      document.getElementById("fbx").innerHTML=fb;
+      document.getElementById("chk").disabled=true;document.getElementById("ans").disabled=true;
+      document.getElementById("nx").onclick=function(){i++;i<AT_M3.length?screen():done()};
+    };
+  }
+  function done(){
+    var h='<div class="top"><button class="btn ghost" style="margin:0" id="atback">Atelier</button><span>Mission 3 terminée</span></div>'+
+    '<h2 style="margin-top:16px">Êtes-vous la première équipe à avoir terminé ?</h2><p class="lead">Le formateur valide. Si oui, bonus de 10 points.</p>'+
+    '<button class="btn" id="yes">Oui, première équipe (+10 pts)</button><button class="btn ghost" id="no">Non</button><div id="fbx"></div>';
+    app.innerHTML=h;
+    document.getElementById("atback").onclick=atHome;
+    function finish(b){
+      if(b)pts+=10;
+      atSave("m3",pts-b);atSave("bonus",(loadTeams()[TEAM].bonus||0)+0);var t=teamRec(TEAM);t[TEAM].bonus=b?10:0;saveTeams(t);
+      document.getElementById("fbx").innerHTML=atSavedMsg(pts)+'<button class="btn" id="nx">Mission suivante</button>';
+      document.getElementById("yes").disabled=true;document.getElementById("no").disabled=true;
+      document.getElementById("nx").onclick=atM4;
+    }
+    document.getElementById("yes").onclick=function(){finish(true)};
+    document.getElementById("no").onclick=function(){finish(false)};
+  }
+  screen();
+}
+function atM4(){
+  var h='<div class="top"><button class="btn ghost" style="margin:0" id="atback">Atelier</button><span>Mission 4 · Ai-je été piraté ?</span></div>'+
+  '<h2 style="margin-top:16px">Vérifiez votre propre adresse e-mail</h2>'+
+  '<p class="lead">Rendez-vous sur <a href="https://haveibeenpwned.com" target="_blank" rel="noopener">haveibeenpwned.com</a> et saisissez votre adresse, chacun pour soi, sans la dire aux autres ni la noter nulle part. Le site indique si elle est apparue dans une fuite de données connue.</p>'+
+  '<div class="rec" style="margin-top:12px"><p><b>Règles de confidentialité</b></p><p>On ne partage jamais son adresse à voix haute, on ne photographie pas l’écran des autres, seul le fait d’avoir vérifié rapporte des points (20 pts).</p></div>'+
+  '<label class="sc" style="cursor:pointer;margin-top:14px"><input type="checkbox" id="didit" style="width:20px;height:20px;flex:none;margin-top:2px"><span><b>J’ai vérifié mon adresse e-mail</b></span></label>'+
+  '<button class="btn" id="val" style="margin-top:14px">Valider</button><div id="fbx"></div>';
+  app.innerHTML=h;
+  document.getElementById("atback").onclick=atHome;
+  document.getElementById("val").onclick=function(){
+    if(!document.getElementById("didit").checked)return;
+    var pts=20;atSave("m4",pts);
+    document.getElementById("fbx").innerHTML=atSavedMsg(pts)+
+    '<h2 style="margin-top:20px">Débat collectif : et si mon adresse apparaît ?</h2>'+
+    '<div class="stack"><div class="rec"><p><b>1. Changer immédiatement le mot de passe</b> du compte concerné, puis de tout compte réutilisant le même mot de passe.</p></div>'+
+    '<div class="rec"><p><b>2. Activer la double authentification</b> : même si le mot de passe fuite à nouveau, le compte reste protégé.</p></div>'+
+    '<div class="rec"><p><b>3. Utiliser un gestionnaire de mots de passe</b> : un mot de passe unique et fort par service, sans avoir à les mémoriser.</p></div></div>'+
+    '<p class="lead" style="margin-top:12px">Question au débat : pourquoi une fuite « ancienne » reste-t-elle dangereuse si le mot de passe n’a jamais été changé ?</p>'+
+    '<button class="btn" id="nx">Aller au bilan</button>';
+    document.getElementById("nx").onclick=atBilan;
+  };
+}
+function atBilan(){
+  var t=loadTeams(),rank=Object.keys(t).map(function(n){return [n,atTotal(t[n])]}).sort(function(a,b){return b[1]-a[1]});
+  var h='<div class="top"><button class="btn ghost" style="margin:0" id="atback">Atelier</button><span>Bilan · 80-90 min</span></div>'+
+  '<h1 style="margin-top:16px">Classement final</h1><div class="stack" style="margin-top:14px">';
+  rank.forEach(function(r,n){
+    h+='<div class="rec" style="'+(r[0]===TEAM?"border-color:var(--eigsi-blue);border-width:2px":"")+'"><p><b>'+(n+1)+'. '+esc(r[0])+'</b> · '+r[1]+' pts'+(r[0]===TEAM?' <span class="badge" style="color:var(--eigsi-blue);border:1px solid var(--eigsi-blue)">Votre équipe</span>':"")+'</p></div>';
+  });
+  h+='</div><h2 style="margin-top:28px">Mes 3 actions de la semaine</h2>'+
+  '<p class="lead">Chaque étudiant choisit exactement 3 engagements parmi la liste. Ils seront rappelés dans votre synthèse téléchargeable.</p><div class="stack" id="acts">';
+  AT_ACT.forEach(function(a,n){h+='<label class="sc" style="cursor:pointer"><input type="checkbox" data-n="'+n+'" style="width:20px;height:20px;flex:none;margin-top:2px"><span><b>'+a+'</b></span></label>'});
+  h+='</div><div class="err" id="aterr" hidden></div><button class="btn" id="val">Enregistrer mes 3 actions</button><div id="fbx"></div>';
+  app.innerHTML=h;
+  document.getElementById("atback").onclick=atHome;
+  app.querySelectorAll("#acts input").forEach(function(c){c.onchange=function(){
+    var n=app.querySelectorAll("#acts input:checked").length;
+    var e=document.getElementById("aterr");
+    if(n>3){c.checked=false;e.textContent="Choisissez exactement 3 actions.";e.hidden=false}
+    else{e.hidden=n!==3;if(n===3){e.textContent="Parfait, vous pouvez valider.";e.style.color="var(--safe)";e.hidden=false}else e.style.color="var(--alert)"}
+  }});
+  document.getElementById("val").onclick=function(){
+    var sel=[];app.querySelectorAll("#acts input:checked").forEach(function(c){sel.push(AT_ACT[+c.dataset.n])});
+    if(sel.length!==3){var e=document.getElementById("aterr");e.textContent="Choisissez exactement 3 actions.";e.style.color="var(--alert)";e.hidden=false;return}
+    var t=teamRec(TEAM);t[TEAM].actions=sel;saveTeams(t);
+    report("Atelier · Équipe "+TEAM+" : engagements de "+PART.prenom+" "+PART.nom,{Actions:sel.join(" | ")});
+    document.getElementById("fbx").innerHTML='<div class="fb"><strong><span class="ok tag">Engagement enregistré !</span></strong>Téléchargez la synthèse de l’atelier (CSV) pour le formateur, ou copiez vos engagements.</div>'+
+    '<button class="btn" id="dl">⬇ Télécharger la synthèse de l’atelier (CSV)</button><button class="btn ghost" id="cp">Copier mes 3 actions</button><div class="err" id="copok" hidden></div>';
+    document.getElementById("dl").onclick=function(){atCSV(rank)};
+    document.getElementById("cp").onclick=function(){
+      var txt="Atelier cybersécurité EIGSI – Équipe "+TEAM+"\nMes 3 actions de la semaine :\n1. "+sel[0]+"\n2. "+sel[1]+"\n3. "+sel[2];
+      var ok=function(){var e=document.getElementById("copok");e.textContent="Copié !";e.hidden=false};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok).catch(function(){fallbackCopy(txt,ok)});else fallbackCopy(txt,ok);
+    };
+  };
+}
+function atCSV(rank){
+  var now=new Date(),pad=function(x){return (x<10?"0":"")+x};
+  var date=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate())+" "+pad(now.getHours())+":"+pad(now.getMinutes());
+  var t=loadTeams(),rows=[["Équipe","Établissement","Date","Quiz scénarios","M1 audit smartphone","M2 phishing","M3 escape game","M4 ai-je été piraté","Bonus premier","Bonus mot de passe","Total","Rang","Étudiants (nom, prénom, e-mail)","Actions choisies"]];
+  rank.forEach(function(r,n){
+    var rec=t[r[0]];
+    rows.push([r[0],"EIGSI Casablanca",date,rec.quiz||0,rec.m1,rec.m2,rec.m3,rec.m4,rec.bonus,rec.pw||0,atTotal(rec),n+1,PART.nom+" "+PART.prenom+" ("+PART.email+")",(rec.actions||[]).join(" | ")]);
+  });
+  var csv="\uFEFF"+rows.map(function(r){return r.map(csvEsc).join(";")}).join("\r\n");
+  var blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="atelier_cyber_eigsi_"+date.replace(/[-: ]/g,"")+".csv";
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+}
+
+reg();
+</script>
+</body>
+</html>
